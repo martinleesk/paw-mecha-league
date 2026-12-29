@@ -1,0 +1,284 @@
+<!doctype html>
+<html lang="zh-Hant-HK">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>動物機甲守樹屋 — 第一章：黃昏森林</title>
+    <link rel="icon" type="image/png" href="./assets/ui/icon-coin.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Noto+Sans+TC:wght@500;700;900&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body>
+    <div id="app" class="app-shell">
+      <!-- Fullscreen Landscape Battlefield Canvas -->
+      <canvas id="game-canvas" aria-label="動物機甲守樹屋戰場"></canvas>
+
+      <!-- TITLE SCREEN (Full Game Cover + Display Ribbon + Clean Actions) -->
+      <section id="title-screen" class="title-screen" aria-label="標題畫面">
+        <div class="title-cover-bg" aria-hidden="true">
+          <img src="./assets/maps/game-cover.webp" alt="" class="title-cover-img" />
+        </div>
+        <div class="title-content">
+          <div class="title-banner-wrap">
+            <div class="title-ribbon-card">
+              <span class="title-chapter-tag">第一章 · 黃昏森林守衛戰</span>
+              <h1 class="game-title">動物機甲守樹屋</h1>
+              <p class="game-subtitle">四位萌寵機師集結，以手繪機甲迎擊發條機械人軍團</p>
+            </div>
+          </div>
+
+          <div class="title-actions">
+            <button id="btn-start-game" type="button" class="wood-cta wood-cta-green">
+              <span>開始守城</span>
+            </button>
+            <button id="btn-title-howto" type="button" class="wood-cta wood-cta-cream">
+              <img src="./assets/ui/btn-help.png" alt="" class="cta-icon" />
+              <span>點玩</span>
+            </button>
+            <button id="btn-title-settings" type="button" class="wood-icon-btn" aria-label="系統設定">
+              <img src="./assets/ui/btn-settings.png" alt="設定" />
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- BATTLEFIELD HUD (Zero 'How to Play' text, Zero difficulty picker) -->
+      <div id="battle-hud" class="battle-hud hidden" aria-label="遊戲介面">
+        <!-- Top-left: Resources & Wave -->
+        <div class="hud-top-left">
+          <div class="resource-pill">
+            <img src="./assets/ui/icon-coin.png" alt="金幣" class="resource-emblem" />
+            <span id="hud-gold" class="resource-value tabular">220</span>
+          </div>
+          <div class="resource-pill">
+            <img src="./assets/ui/icon-heart.png" alt="核心血量" class="resource-emblem" />
+            <span id="hud-lives" class="resource-value tabular">20 / 20</span>
+          </div>
+          <div class="wave-pill">
+            <span class="wave-label">波次</span>
+            <span id="hud-wave" class="wave-value tabular">0 / 10</span>
+          </div>
+        </div>
+
+        <!-- Top-center: Boss HP Bar (Wave 10 only) -->
+        <div id="boss-bar-wrap" class="boss-bar-wrap hidden" aria-live="polite">
+          <div class="boss-bar-header">
+            <span class="boss-bar-title">巨型四腳機械王</span>
+            <span id="boss-hp-text" class="boss-hp-text tabular">2450 / 2450</span>
+          </div>
+          <div class="boss-bar-track">
+            <div id="boss-bar-fill" class="boss-bar-fill" style="width: 100%"></div>
+          </div>
+        </div>
+
+        <!-- Top-right: Wave Start, 2x Speed, Pause, Settings Gear -->
+        <div class="hud-top-right">
+          <button id="btn-next-wave" type="button" class="wave-start-btn">
+            <img src="./assets/ui/btn-play.png" alt="" class="wave-btn-icon" />
+            <span id="btn-next-wave-label">開始第 1 波</span>
+          </button>
+          <button id="btn-speed" type="button" class="wood-circle-text-btn tabular" aria-label="切換倍速">
+            1×
+          </button>
+          <button id="btn-pause" type="button" class="wood-icon-btn" aria-label="暫停或繼續">
+            <img id="btn-pause-img" src="./assets/ui/btn-pause.png" alt="暫停" />
+          </button>
+          <button id="btn-settings" type="button" class="wood-icon-btn" aria-label="系統設定">
+            <img src="./assets/ui/btn-settings.png" alt="設定" />
+          </button>
+        </div>
+
+        <!-- Pause indicator chip -->
+        <div id="pause-indicator" class="pause-indicator hidden">
+          <span>遊戲已暫停</span>
+          <button id="btn-resume-inline" type="button" class="wood-cta wood-cta-green wood-cta-sm">繼續守城</button>
+        </div>
+
+        <!-- Bottom Dock: Build 4 Towers (Only shown when an empty stump is selected) -->
+        <div id="build-dock" class="bottom-panel build-dock hidden" aria-label="建造防禦塔">
+          <div class="panel-header-row">
+            <span class="panel-title">選擇動物機甲進駐樹樁</span>
+            <button id="btn-close-build" type="button" class="panel-close-btn" aria-label="關閉選單">✕</button>
+          </div>
+          <div id="build-cards" class="build-cards"></div>
+        </div>
+
+        <!-- Bottom Dock: Tower Inspector (Damage X -> Y, Range, Fire Rate, Skills, Upgrade & Sell) -->
+        <div id="tower-panel" class="bottom-panel tower-panel hidden" aria-label="防禦塔資訊與升級">
+          <div class="tower-panel-left">
+            <div class="tower-portrait-frame">
+              <img id="tp-pilot-img" src="./assets/towers/hamster-pilot.png" alt="" />
+            </div>
+            <div class="tower-identity">
+              <div class="tower-name-row">
+                <span id="tp-name" class="tower-name">倉鼠連射炮</span>
+                <span id="tp-level-badge" class="tower-level-badge">Lv.1 初階</span>
+              </div>
+              <p id="tp-skill" class="tower-skill-desc"></p>
+            </div>
+          </div>
+
+          <div class="tower-stats-grid">
+            <div class="stat-chip">
+              <span class="stat-label">攻擊力</span>
+              <span id="tp-dmg" class="stat-val tabular">16 → 27</span>
+            </div>
+            <div class="stat-chip">
+              <span class="stat-label">射程</span>
+              <span id="tp-range" class="stat-val tabular">170 → 194</span>
+            </div>
+            <div class="stat-chip">
+              <span class="stat-label">射速</span>
+              <span id="tp-rate" class="stat-val tabular">2.2 → 2.75/秒</span>
+            </div>
+          </div>
+
+          <div class="tower-actions">
+            <button id="btn-upgrade-tower" type="button" class="action-img-btn upgrade-action">
+              <img src="./assets/ui/btn-upgrade.png" alt="升級" />
+              <span id="tp-upgrade-cost" class="action-cost tabular">85金</span>
+            </button>
+            <button id="btn-sell-tower" type="button" class="action-img-btn sell-action">
+              <img src="./assets/ui/btn-sell.png" alt="賣出" />
+              <span id="tp-sell-refund" class="action-cost tabular">+49金</span>
+            </button>
+            <button id="btn-close-tower" type="button" class="panel-close-btn" aria-label="關閉面板">✕</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Portrait rotation helper for vertical mobile screens -->
+      <div class="rotate-hint" aria-live="polite">
+        <div class="wood-modal-card rotate-card">
+          <h2>請將螢幕橫放遊玩</h2>
+          <p>《動物機甲守樹屋》專為橫向滿版戰場設計，旋轉裝置即可享受最佳視覺體驗。</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- NATIVE <dialog>: Settings Modal (Gear Menu — Wooden Frame Style D) -->
+    <dialog id="dialog-settings" class="wood-dialog" closedby="any" aria-labelledby="settings-title">
+      <div class="wood-modal-card">
+        <div class="modal-ribbon">
+          <h1 id="settings-title">系統設定</h1>
+        </div>
+
+        <div class="settings-list">
+          <div class="setting-row">
+            <div class="setting-text">
+              <span class="setting-name">戰鬥與介面音效</span>
+              <span class="setting-sub">發炮、結冰、葉刃與木頭按鈕音效</span>
+            </div>
+            <button id="toggle-sfx" type="button" class="wood-toggle is-on" aria-pressed="true">開啟</button>
+          </div>
+
+          <div class="setting-row">
+            <div class="setting-text">
+              <span class="setting-name">森林背景音樂</span>
+              <span class="setting-sub">柔和故事書木琴配樂</span>
+            </div>
+            <button id="toggle-bgm" type="button" class="wood-toggle is-on" aria-pressed="true">開啟</button>
+          </div>
+        </div>
+
+        <div id="settings-ingame-actions" class="modal-btn-stack">
+          <button id="btn-settings-restart" type="button" class="wood-cta wood-cta-orange">重新開始本關</button>
+          <button id="btn-settings-exit" type="button" class="wood-cta wood-cta-red">退出遊戲（返回標題）</button>
+        </div>
+
+        <form method="dialog" class="modal-footer">
+          <button type="submit" value="close" class="wood-cta wood-cta-green" autofocus>返回</button>
+        </form>
+      </div>
+    </dialog>
+
+    <!-- NATIVE <dialog>: Dedicated "點玩" Manual (Accessible ONLY from Title Screen) -->
+    <dialog id="dialog-howto" class="wood-dialog wood-dialog-wide" closedby="any" aria-labelledby="howto-title">
+      <div class="wood-modal-card">
+        <div class="modal-ribbon">
+          <h1 id="howto-title">點玩《動物機甲守樹屋》</h1>
+        </div>
+
+        <div class="howto-body">
+          <div class="howto-section">
+            <h2>1. 基本守城玩法</h2>
+            <ul>
+              <li>點擊森林地圖上嘅 <strong>12 個樹樁</strong>，揀選動物機甲進駐守衛。</li>
+              <li>點擊已起嘅塔可以睇清 <strong>攻擊力（升級前 → 後）、射程、射速與技能</strong>，升級至 <strong>3 段進化</strong>（外形與火力大幅強化）或以 <strong>70%</strong> 價錢賣出。</li>
+              <li>按右上角「<strong>開始波次</strong>」迎戰共 <strong>10 波</strong> 上鏈機械人，守住樹屋發光橡果核心（<strong>20 血量</strong>）；第 7 波起右路木橋會出現夾擊，第 10 波將迎戰<strong>巨型四腳機械王</strong>！</li>
+            </ul>
+          </div>
+
+          <div class="howto-section">
+            <h2>2. 四位機師特色</h2>
+            <div class="howto-tower-grid">
+              <div class="howto-item">
+                <img src="./assets/ui/badge-hamster.png" alt="倉鼠" />
+                <div><strong>倉鼠連射炮（70金）</strong><br />平價高速連射，進階後附帶暴擊火花。</div>
+              </div>
+              <div class="howto-item">
+                <img src="./assets/ui/badge-penguin.png" alt="企鵝" />
+                <div><strong>企鵝冰晶炮（95金）</strong><br />命中結冰變藍大幅減速 35%–55%，剋制快車。</div>
+              </div>
+              <div class="howto-item">
+                <img src="./assets/ui/badge-redpanda.png" alt="小熊貓" />
+                <div><strong>小熊貓葉刃機（115金）</strong><br />旋轉葉刃大範圍群傷，清怪群必備。</div>
+              </div>
+              <div class="howto-item">
+                <img src="./assets/ui/badge-rabbit.png" alt="白兔" />
+                <div><strong>白兔花炮機（135金）</strong><br />超遠程蓄力櫻花重炮，對厚甲與 Boss 有額外破甲傷。</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="howto-section">
+            <h2>3. 快捷鍵</h2>
+            <p class="howto-keys"><strong>Space</strong> 暫停／繼續 · <strong>1 / 2</strong> 切換倍速 · <strong>Esc</strong> 取消選取或關閉視窗</p>
+          </div>
+        </div>
+
+        <form method="dialog" class="modal-footer">
+          <button type="submit" value="close" class="wood-cta wood-cta-green" autofocus>明白，返去開戰！</button>
+        </form>
+      </div>
+    </dialog>
+
+    <!-- NATIVE <dialog>: Victory / Defeat Settlement Modal -->
+    <dialog id="dialog-outcome" class="wood-dialog" closedby="none" aria-labelledby="outcome-title">
+      <div class="wood-modal-card outcome-card">
+        <div class="modal-ribbon">
+          <h1 id="outcome-title">守城大勝！</h1>
+        </div>
+
+        <div id="outcome-stars" class="outcome-stars" aria-label="過關星級評分"></div>
+        <p id="outcome-desc" class="outcome-desc">成功守護黃昏森林樹屋與發光橡果核心！</p>
+
+        <div class="outcome-stats">
+          <div class="outcome-stat-box">
+            <span>剩餘核心血量</span>
+            <strong id="out-lives" class="tabular">20 / 20</strong>
+          </div>
+          <div class="outcome-stat-box">
+            <span>擊敗機械人</span>
+            <strong id="out-kills" class="tabular">0</strong>
+          </div>
+          <div class="outcome-stat-box">
+            <span>總輸出傷害</span>
+            <strong id="out-dmg" class="tabular">0</strong>
+          </div>
+        </div>
+
+        <div class="modal-btn-row">
+          <button id="btn-outcome-retry" type="button" class="wood-cta wood-cta-green" autofocus>再玩一次</button>
+          <button id="btn-outcome-title" type="button" class="wood-cta wood-cta-cream">返回標題</button>
+        </div>
+      </div>
+    </dialog>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
