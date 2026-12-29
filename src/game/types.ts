@@ -130,4 +130,7 @@ export interface GameSnapshot {
   enemiesDefeated: number;
   totalDamageDealt: number;
   nextWaveHasFlank: boolean;
+  treehouseLevel: 1 | 2 | 3;
+  sellRefundRate: number;
+  wavesCleared: number;
 }

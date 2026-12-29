@@ -1,9 +1,11 @@
 import './ui/styles.css';
 import { loadAllAssets } from './assets/assetLoader';
 import { soundEngine } from './audio/soundEngine';
-import { SELL_REFUND_RATE, TOWERS, TOWER_ORDER } from './data/gameData';
+import { TOWERS, TOWER_ORDER } from './data/gameData';
 import { GameEngine } from './game/engine';
+import { progressionStore } from './game/progression';
 import type { GameSnapshot } from './game/types';
+import { NurtureHubController } from './ui/nurtureHub';
 
 function $(id: string): HTMLElement {
   const el = document.getElementById(id);
@@ -34,6 +36,7 @@ async function bootstrap(): Promise<void> {
 
   const canvas = $('game-canvas') as HTMLCanvasElement;
   const titleScreen = $('title-screen');
+  const nurtureScreen = $('nurture-screen');
   const battleHud = $('battle-hud');
 
   const hudGold = $('hud-gold');
@@ -75,6 +78,7 @@ async function bootstrap(): Promise<void> {
   const outcomeTitle = $('outcome-title');
   const outcomeStars = $('outcome-stars');
   const outcomeDesc = $('outcome-desc');
+  const outcomeRewards = $('outcome-rewards');
   const outLives = $('out-lives');
   const outKills = $('out-kills');
   const outDmg = $('out-dmg');
@@ -85,38 +89,60 @@ async function bootstrap(): Promise<void> {
 
   const engine = new GameEngine(canvas, assets, (snap) => renderHud(snap));
 
-  // Build static 4 tower build cards once
+  const nurtureHub = new NurtureHubController(nurtureScreen, {
+    onBackToTitle: () => {
+      titleScreen.classList.remove('hidden');
+    },
+    onStartBattle: () => {
+      titleScreen.classList.add('hidden');
+      engine.startChapter1();
+    },
+  });
+
+  // Build 4 tower build cards dynamically synced with nurtured Pilot & Part stats
   const buildCardButtons = new Map<string, HTMLButtonElement>();
-  for (const type of TOWER_ORDER) {
-    const cfg = TOWERS[type];
-    const lv1 = cfg.levels[0];
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'build-card';
-    btn.innerHTML = `
-      <div class="build-card-top">
-        <img src="${cfg.badgePath}" alt="${cfg.name}" class="build-badge-img" />
-        <div class="build-card-meta">
-          <div class="build-card-name">${cfg.name}</div>
-          <span class="build-card-cost tabular">${lv1.cost} 金</span>
+  function renderBuildCards(gold: number): void {
+    buildCardsEl.innerHTML = '';
+    buildCardButtons.clear();
+    const profile = progressionStore.getProfile();
+    for (const type of TOWER_ORDER) {
+      const cfg = TOWERS[type];
+      const eff = progressionStore.getEffectiveTowerStats(type, 1);
+      const pilotLv = profile.pilots[type].level;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'build-card';
+      btn.disabled = gold < eff.cost;
+      btn.innerHTML = `
+        <div class="build-card-top">
+          <img src="${cfg.badgePath}" alt="${cfg.name}" class="build-badge-img" />
+          <div class="build-card-meta">
+            <div class="build-card-name">${cfg.name}</div>
+            <span class="build-card-cost tabular">${eff.cost} 金 · Lv.${pilotLv}</span>
+          </div>
         </div>
-      </div>
-      <div class="build-card-stats tabular">傷 ${lv1.damage} · 射程 ${lv1.range} · ${lv1.fireRate}/秒</div>
-      <div class="build-card-skill">${lv1.skillSummary}</div>
-    `;
-    btn.addEventListener('click', () => {
-      engine.buildTower(type);
-    });
-    buildCardsEl.appendChild(btn);
-    buildCardButtons.set(type, btn);
+        <div class="build-card-stats tabular">傷 ${eff.damage} · 射程 ${eff.range} · ${eff.fireRate}/秒</div>
+        <div class="build-card-skill">${eff.skillSummary}</div>
+      `;
+      btn.addEventListener('click', () => {
+        engine.buildTower(type);
+      });
+      buildCardsEl.appendChild(btn);
+      buildCardButtons.set(type, btn);
+    }
   }
+
+  let buildCardsLastGold = -1;
+  let buildCardsVisible = false;
 
   function renderHud(snap: GameSnapshot): void {
     const isPlaying = snap.screen === 'playing';
-    titleScreen.classList.toggle('hidden', isPlaying);
+    const isNurtureOpen = !nurtureScreen.classList.contains('hidden');
+    titleScreen.classList.toggle('hidden', isPlaying || isNurtureOpen);
     battleHud.classList.toggle('hidden', !isPlaying);
     if (!isPlaying) {
       lastOutcomeShown = 'none';
+      buildCardsVisible = false;
       if (dialogOutcome.open) dialogOutcome.close();
       return;
     }
@@ -143,7 +169,8 @@ async function bootstrap(): Promise<void> {
       btnNextWaveLabel.textContent = `第 ${snap.wave} 波進行中`;
     } else if (snap.wave < snap.totalWaves) {
       const nextNum = snap.wave + 1;
-      btnNextWaveLabel.textContent = nextNum === snap.totalWaves ? `迎戰第 ${nextNum} 波 BOSS` : `開始第 ${nextNum} 波`;
+      btnNextWaveLabel.textContent =
+        nextNum === snap.totalWaves ? `迎戰第 ${nextNum} 波 BOSS` : `開始第 ${nextNum} 波`;
     } else {
       btnNextWaveLabel.textContent = '全部波次完成';
     }
@@ -152,55 +179,67 @@ async function bootstrap(): Promise<void> {
     btnSpeed.textContent = `${snap.speed}×`;
     btnSpeed.classList.toggle('is-fast', snap.speed === 2);
     btnPauseImg.src = snap.paused ? './assets/ui/btn-play.png' : './assets/ui/btn-pause.png';
-    pauseIndicator.classList.toggle('hidden', !snap.paused || dialogSettings.open || snap.outcome !== 'none');
+    pauseIndicator.classList.toggle(
+      'hidden',
+      !snap.paused || dialogSettings.open || snap.outcome !== 'none',
+    );
 
     // Bottom Dock: Empty Stump -> Build Dock; Occupied Stump -> Tower Inspector
     if (snap.selectedStumpId !== null && snap.outcome === 'none') {
       if (snap.selectedTower) {
         buildDock.classList.add('hidden');
+        buildCardsVisible = false;
         towerPanel.classList.remove('hidden');
 
         const t = snap.selectedTower;
         const cfg = TOWERS[t.type];
-        const cur = cfg.levels[t.level - 1];
-        const next = t.level < 3 ? cfg.levels[t.level as 1 | 2] : null;
+        const cur = progressionStore.getEffectiveTowerStats(t.type, t.level);
+        const next =
+          t.level < 3
+            ? progressionStore.getEffectiveTowerStats(t.type, (t.level + 1) as 2 | 3)
+            : null;
+        const pilotLv = progressionStore.getProfile().pilots[t.type].level;
+        const partNote =
+          cur.equippedPartNames.length > 0 ? ` ｜ 零件：${cur.equippedPartNames.join('、')}` : '';
 
         tpPilotImg.src = cfg.pilotPath;
         tpName.textContent = cfg.name;
-        tpLevelBadge.textContent = `Lv.${t.level} ${cur.stageLabel}`;
+        tpLevelBadge.textContent = `Lv.${t.level} ${cur.stageLabel}（機師Lv.${pilotLv}）`;
 
         if (next) {
           tpDmg.innerHTML = `${cur.damage} <span class="delta">→ ${next.damage}</span>`;
           tpRange.innerHTML = `${cur.range} <span class="delta">→ ${next.range}</span>`;
           tpRate.innerHTML = `${cur.fireRate} <span class="delta">→ ${next.fireRate}/秒</span>`;
-          tpSkill.textContent = `現有：${cur.skillSummary} ｜ 升級後：${next.skillSummary}`;
+          tpSkill.textContent = `現有：${cur.skillSummary} ｜ 升級後：${next.skillSummary}${partNote}`;
           btnUpgradeTower.disabled = snap.gold < next.cost;
           tpUpgradeCost.textContent = `${next.cost}金`;
         } else {
           tpDmg.textContent = `${cur.damage}（滿級）`;
           tpRange.textContent = `${cur.range}`;
           tpRate.textContent = `${cur.fireRate}/秒`;
-          tpSkill.textContent = `究極形態：${cur.skillSummary}`;
+          tpSkill.textContent = `究極形態：${cur.skillSummary}${partNote}`;
           btnUpgradeTower.disabled = true;
           tpUpgradeCost.textContent = '已滿級';
         }
 
-        const refund = Math.round(t.totalSpent * SELL_REFUND_RATE);
+        const refund = Math.round(t.totalSpent * snap.sellRefundRate);
         tpSellRefund.textContent = `+${refund}金`;
       } else {
         towerPanel.classList.add('hidden');
         buildDock.classList.remove('hidden');
-        for (const type of TOWER_ORDER) {
-          const btn = buildCardButtons.get(type);
-          if (btn) btn.disabled = snap.gold < TOWERS[type].levels[0].cost;
+        if (!buildCardsVisible || buildCardsLastGold !== snap.gold) {
+          renderBuildCards(snap.gold);
+          buildCardsLastGold = snap.gold;
+          buildCardsVisible = true;
         }
       }
     } else {
       buildDock.classList.add('hidden');
       towerPanel.classList.add('hidden');
+      buildCardsVisible = false;
     }
 
-    // Outcome Settlement Modal
+    // Outcome Settlement Modal + Persistent Rewards
     if (snap.outcome !== 'none' && lastOutcomeShown !== snap.outcome) {
       lastOutcomeShown = snap.outcome;
       showOutcomeDialog(snap);
@@ -210,7 +249,15 @@ async function bootstrap(): Promise<void> {
   function showOutcomeDialog(snap: GameSnapshot): void {
     const won = snap.outcome === 'victory';
     outcomeTitle.textContent = won ? '守城大勝！' : '樹屋失守…';
-    const stars = won ? (snap.lives >= 18 ? 3 : snap.lives >= 10 ? 2 : 1) : 0;
+    const ratio = snap.lives / Math.max(1, snap.maxLives);
+    const stars = won ? (ratio >= 0.9 ? 3 : ratio >= 0.5 ? 2 : 1) : 0;
+
+    const rewards = progressionStore.awardBattleRewards({
+      won,
+      wavesCleared: snap.wavesCleared,
+      enemiesDefeated: snap.enemiesDefeated,
+      stars,
+    });
 
     outcomeStars.innerHTML = '';
     for (let i = 1; i <= 3; i++) {
@@ -224,7 +271,14 @@ async function bootstrap(): Promise<void> {
       ? stars === 3
         ? '完美守護！四位動物機師成功擊潰巨型四腳機械王！'
         : '成功撃退全部 10 波機械人軍團，發光橡果核心安全無恙！'
-      : '發條機械人突破咗木橋防線，調整一下機甲配搭再挑戰吧！';
+      : '發條機械人突破咗木橋防線，去養成工坊強化機師、裝零件同升級樹屋再挑戰吧！';
+
+    outcomeRewards.innerHTML = `
+      <span class="reward-pill tabular"><img src="./assets/ui/icon-gem.png" alt="" />+${rewards.gems} 寶石</span>
+      <span class="reward-pill tabular"><img src="./assets/enemies/key.png" alt="" />+${rewards.gears} 齒輪</span>
+      <span class="reward-pill tabular">全機師 +${rewards.pilotExp} EXP</span>
+      ${rewards.droppedPartName ? `<span class="reward-pill">掉落零件：${rewards.droppedPartName}</span>` : ''}
+    `;
 
     outLives.textContent = `${snap.lives} / ${snap.maxLives}`;
     outKills.textContent = `${snap.enemiesDefeated}`;
@@ -261,7 +315,13 @@ async function bootstrap(): Promise<void> {
   // Event Bindings
   $('btn-start-game').addEventListener('click', () => {
     soundEngine.playBuild();
+    nurtureHub.close();
     engine.startChapter1();
+  });
+
+  $('btn-title-nurture').addEventListener('click', () => {
+    titleScreen.classList.add('hidden');
+    nurtureHub.open('pilots');
   });
 
   $('btn-title-howto').addEventListener('click', () => {
@@ -340,6 +400,15 @@ async function bootstrap(): Promise<void> {
     dialogOutcome.returnValue = '';
     lastOutcomeShown = 'none';
     engine.resetLevel();
+  });
+
+  $('btn-outcome-nurture').addEventListener('click', () => {
+    dialogOutcome.close();
+    dialogOutcome.returnValue = '';
+    lastOutcomeShown = 'none';
+    engine.exitToTitle();
+    titleScreen.classList.add('hidden');
+    nurtureHub.open('pilots');
   });
 
   $('btn-outcome-title').addEventListener('click', () => {

@@ -35,6 +35,10 @@
             <button id="btn-start-game" type="button" class="wood-cta wood-cta-green">
               <span>開始守城</span>
             </button>
+            <button id="btn-title-nurture" type="button" class="wood-cta wood-cta-orange">
+              <img src="./assets/ui/icon-gem.png" alt="" class="cta-icon" />
+              <span>養成工坊</span>
+            </button>
             <button id="btn-title-howto" type="button" class="wood-cta wood-cta-cream">
               <img src="./assets/ui/btn-help.png" alt="" class="cta-icon" />
               <span>點玩</span>
@@ -45,6 +49,9 @@
           </div>
         </div>
       </section>
+
+      <!-- NURTURE HUB SCREEN (Phase 2: Pilots & 3-Stage Evolution, Parts, Treehouse Upgrade) -->
+      <section id="nurture-screen" class="nurture-screen hidden" aria-label="養成工坊"></section>
 
       <!-- BATTLEFIELD HUD (Zero 'How to Play' text, Zero difficulty picker) -->
       <div id="battle-hud" class="battle-hud hidden" aria-label="遊戲介面">
@@ -272,9 +279,12 @@
           </div>
         </div>
 
+        <div id="outcome-rewards" class="outcome-rewards"></div>
+
         <div class="modal-btn-row">
-          <button id="btn-outcome-retry" type="button" class="wood-cta wood-cta-green" autofocus>再玩一次</button>
-          <button id="btn-outcome-title" type="button" class="wood-cta wood-cta-cream">返回標題</button>
+          <button id="btn-outcome-retry" type="button" class="wood-cta wood-cta-green wood-cta-sm" autofocus>再玩一次</button>
+          <button id="btn-outcome-nurture" type="button" class="wood-cta wood-cta-orange wood-cta-sm">前往養成工坊</button>
+          <button id="btn-outcome-title" type="button" class="wood-cta wood-cta-cream wood-cta-sm">返回標題</button>
         </div>
       </div>
     </dialog>

@@ -1,0 +1,378 @@
+import {
+  TOWERS,
+  TOWER_ORDER,
+  type TowerLevelStats,
+  type TowerType,
+} from '../data/gameData';
+import {
+  CRAFT_PART_COST,
+  EVOLUTION_STAGES,
+  MAX_PILOT_LEVEL,
+  PART_TEMPLATES,
+  PART_TEMPLATE_LIST,
+  TRAIN_PILOT_COST,
+  TREEHOUSE_TIERS,
+  expNeededForLevel,
+  type OwnedPart,
+  type PartBonus,
+  type TreehouseTier,
+} from '../data/nurtureData';
+
+export interface PilotProgress {
+  level: number; // 1..10
+  exp: number;
+  evolutionStage: 1 | 2 | 3; // Permanent unlocked evolution tier
+}
+
+export interface SaveProfile {
+  version: number;
+  gems: number; // 橡果寶石
+  gears: number; // 機械齒輪
+  treehouseLevel: 1 | 2 | 3;
+  pilots: Record<TowerType, PilotProgress>;
+  parts: OwnedPart[];
+  battlesWon: number;
+  bestStarsCh1: number;
+  nextPartSeq: number;
+}
+
+export interface EffectiveTowerStats extends TowerLevelStats {
+  baseDamage: number;
+  baseRange: number;
+  baseFireRate: number;
+  hasNurtureBoost: boolean;
+  equippedPartNames: string[];
+}
+
+export interface BattleRewardSummary {
+  gems: number;
+  gears: number;
+  pilotExp: number;
+  droppedPartName: string | null;
+}
+
+const STORAGE_KEY = 'animal-mecha-td-profile-v2';
+
+function createInitialProfile(): SaveProfile {
+  return {
+    version: 2,
+    // Generous starter workshop materials so players can test training, evolution, parts & treehouse right away
+    gems: 165,
+    gears: 150,
+    treehouseLevel: 1,
+    pilots: {
+      hamster: { level: 2, exp: 35, evolutionStage: 1 },
+      penguin: { level: 1, exp: 20, evolutionStage: 1 },
+      redpanda: { level: 1, exp: 20, evolutionStage: 1 },
+      rabbit: { level: 1, exp: 20, evolutionStage: 1 },
+    },
+    parts: [
+      { uid: 'part-1', templateId: 'gear_haste_1', equippedTo: null, slotIndex: null },
+      { uid: 'part-2', templateId: 'frost_core_1', equippedTo: null, slotIndex: null },
+      { uid: 'part-3', templateId: 'crit_lens_1', equippedTo: null, slotIndex: null },
+      { uid: 'part-4', templateId: 'acorn_barrel_1', equippedTo: null, slotIndex: null },
+    ],
+    battlesWon: 0,
+    bestStarsCh1: 0,
+    nextPartSeq: 5,
+  };
+}
+
+class ProgressionStore {
+  private profile: SaveProfile;
+  private listeners = new Set<() => void>();
+
+  constructor() {
+    this.profile = this.load();
+  }
+
+  private load(): SaveProfile {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return createInitialProfile();
+      const parsed = JSON.parse(raw) as SaveProfile;
+      if (!parsed || parsed.version !== 2 || !parsed.pilots) {
+        return createInitialProfile();
+      }
+      return parsed;
+    } catch {
+      return createInitialProfile();
+    }
+  }
+
+  private save(): void {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(this.profile));
+    } catch {
+      // Ignore storage quota / private mode errors gracefully
+    }
+    this.listeners.forEach((fn) => fn());
+  }
+
+  public subscribe(listener: () => void): () => void {
+    this.listeners.add(listener);
+    return () => this.listeners.delete(listener);
+  }
+
+  public getProfile(): SaveProfile {
+    return this.profile;
+  }
+
+  public getTreehouseTier(): TreehouseTier {
+    return TREEHOUSE_TIERS[this.profile.treehouseLevel - 1];
+  }
+
+  public getEquippedParts(towerType: TowerType): [OwnedPart | null, OwnedPart | null] {
+    const s0 = this.profile.parts.find((p) => p.equippedTo === towerType && p.slotIndex === 0) ?? null;
+    const s1 = this.profile.parts.find((p) => p.equippedTo === towerType && p.slotIndex === 1) ?? null;
+    return [s0, s1];
+  }
+
+  public getAggregatedPartBonus(towerType: TowerType): PartBonus {
+    const acc: PartBonus = {
+      damagePct: 0,
+      fireRatePct: 0,
+      rangePct: 0,
+      critChanceAdd: 0,
+      slowPercentAdd: 0,
+      slowDurationAdd: 0,
+      armorBonusAdd: 0,
+      splashRadiusPct: 0,
+    };
+    const equipped = this.profile.parts.filter((p) => p.equippedTo === towerType);
+    for (const part of equipped) {
+      const def = PART_TEMPLATES[part.templateId];
+      if (!def) continue;
+      acc.damagePct = (acc.damagePct ?? 0) + (def.bonus.damagePct ?? 0);
+      acc.fireRatePct = (acc.fireRatePct ?? 0) + (def.bonus.fireRatePct ?? 0);
+      acc.rangePct = (acc.rangePct ?? 0) + (def.bonus.rangePct ?? 0);
+      acc.critChanceAdd = (acc.critChanceAdd ?? 0) + (def.bonus.critChanceAdd ?? 0);
+      acc.slowPercentAdd = (acc.slowPercentAdd ?? 0) + (def.bonus.slowPercentAdd ?? 0);
+      acc.slowDurationAdd = (acc.slowDurationAdd ?? 0) + (def.bonus.slowDurationAdd ?? 0);
+      acc.armorBonusAdd = (acc.armorBonusAdd ?? 0) + (def.bonus.armorBonusAdd ?? 0);
+      acc.splashRadiusPct = (acc.splashRadiusPct ?? 0) + (def.bonus.splashRadiusPct ?? 0);
+    }
+    return acc;
+  }
+
+  public getEffectiveTowerStats(towerType: TowerType, battleLevel: 1 | 2 | 3): EffectiveTowerStats {
+    const base = TOWERS[towerType].levels[battleLevel - 1];
+    const pilot = this.profile.pilots[towerType];
+    const evo = EVOLUTION_STAGES[pilot.evolutionStage - 1];
+    const partBonus = this.getAggregatedPartBonus(towerType);
+
+    // Pilot level bonus: +5% dmg and +2% fire rate per level above 1
+    const lvDmgPct = (pilot.level - 1) * 0.05;
+    const lvRatePct = (pilot.level - 1) * 0.02;
+
+    const totalDmgMult = 1 + lvDmgPct + evo.damageBonusPct + (partBonus.damagePct ?? 0);
+    const totalRateMult = 1 + lvRatePct + evo.rateBonusPct + (partBonus.fireRatePct ?? 0);
+    const totalRangeMult = 1 + evo.rangeBonusPct + (partBonus.rangePct ?? 0);
+
+    const damage = Math.round(base.damage * totalDmgMult);
+    const fireRate = Number((base.fireRate * totalRateMult).toFixed(2));
+    const range = Math.round(base.range * totalRangeMult);
+    const critChance = Math.min(0.75, base.critChance + (partBonus.critChanceAdd ?? 0));
+    const armorBonus = Number((base.armorBonus + (partBonus.armorBonusAdd ?? 0)).toFixed(2));
+
+    let slowPercent = base.slowPercent;
+    let slowDuration = base.slowDuration;
+    if ((partBonus.slowPercentAdd ?? 0) > 0) {
+      slowPercent = Math.min(0.65, base.slowPercent + (partBonus.slowPercentAdd ?? 0));
+      slowDuration = Number((Math.max(1.2, base.slowDuration) + (partBonus.slowDurationAdd ?? 0)).toFixed(1));
+    }
+
+    const splashRadius =
+      base.splashRadius > 0
+        ? Math.round(base.splashRadius * (1 + (partBonus.splashRadiusPct ?? 0)))
+        : 0;
+
+    const equippedPartNames = this.profile.parts
+      .filter((p) => p.equippedTo === towerType)
+      .map((p) => PART_TEMPLATES[p.templateId]?.name)
+      .filter((n): n is string => Boolean(n));
+
+    const hasNurtureBoost =
+      pilot.level > 1 || pilot.evolutionStage > 1 || equippedPartNames.length > 0;
+
+    return {
+      ...base,
+      damage,
+      range,
+      fireRate,
+      splashRadius,
+      slowPercent,
+      slowDuration,
+      armorBonus,
+      critChance,
+      baseDamage: base.damage,
+      baseRange: base.range,
+      baseFireRate: base.fireRate,
+      hasNurtureBoost,
+      equippedPartNames,
+    };
+  }
+
+  public trainPilot(towerType: TowerType): { ok: boolean; leveledUp: boolean } {
+    const pilot = this.profile.pilots[towerType];
+    if (pilot.level >= MAX_PILOT_LEVEL) return { ok: false, leveledUp: false };
+    if (this.profile.gems < TRAIN_PILOT_COST.gems || this.profile.gears < TRAIN_PILOT_COST.gears) {
+      return { ok: false, leveledUp: false };
+    }
+
+    this.profile.gems -= TRAIN_PILOT_COST.gems;
+    this.profile.gears -= TRAIN_PILOT_COST.gears;
+    const leveledUp = this.grantPilotExpInternal(towerType, TRAIN_PILOT_COST.expGain);
+    this.save();
+    return { ok: true, leveledUp };
+  }
+
+  private grantPilotExpInternal(towerType: TowerType, amount: number): boolean {
+    const pilot = this.profile.pilots[towerType];
+    if (pilot.level >= MAX_PILOT_LEVEL) return false;
+    pilot.exp += amount;
+    let leveledUp = false;
+    while (pilot.level < MAX_PILOT_LEVEL) {
+      const need = expNeededForLevel(pilot.level);
+      if (pilot.exp >= need) {
+        pilot.exp -= need;
+        pilot.level += 1;
+        leveledUp = true;
+      } else {
+        break;
+      }
+    }
+    if (pilot.level >= MAX_PILOT_LEVEL) {
+      pilot.exp = 0;
+    }
+    return leveledUp;
+  }
+
+  public evolvePilot(towerType: TowerType): boolean {
+    const pilot = this.profile.pilots[towerType];
+    if (pilot.evolutionStage >= 3) return false;
+    const nextStage = EVOLUTION_STAGES[pilot.evolutionStage as 1 | 2];
+    if (pilot.level < nextStage.reqPilotLevel) return false;
+    if (this.profile.gems < nextStage.gemsCost || this.profile.gears < nextStage.gearsCost) {
+      return false;
+    }
+    this.profile.gems -= nextStage.gemsCost;
+    this.profile.gears -= nextStage.gearsCost;
+    pilot.evolutionStage = nextStage.stage;
+    this.save();
+    return true;
+  }
+
+  public equipPart(partUid: string, towerType: TowerType, slotIndex: 0 | 1): boolean {
+    const part = this.profile.parts.find((p) => p.uid === partUid);
+    if (!part) return false;
+
+    // Unequip whoever currently occupies this target slot
+    for (const other of this.profile.parts) {
+      if (other.equippedTo === towerType && other.slotIndex === slotIndex) {
+        other.equippedTo = null;
+        other.slotIndex = null;
+      }
+    }
+    part.equippedTo = towerType;
+    part.slotIndex = slotIndex;
+    this.save();
+    return true;
+  }
+
+  public unequipSlot(towerType: TowerType, slotIndex: 0 | 1): boolean {
+    const existing = this.profile.parts.find(
+      (p) => p.equippedTo === towerType && p.slotIndex === slotIndex,
+    );
+    if (!existing) return false;
+    existing.equippedTo = null;
+    existing.slotIndex = null;
+    this.save();
+    return true;
+  }
+
+  public craftPart(): OwnedPart | null {
+    if (this.profile.gems < CRAFT_PART_COST.gems || this.profile.gears < CRAFT_PART_COST.gears) {
+      return null;
+    }
+    this.profile.gems -= CRAFT_PART_COST.gems;
+    this.profile.gears -= CRAFT_PART_COST.gears;
+
+    // Weighted pool favoring rare/epic parts not yet owned
+    const ownedTemplates = new Set(this.profile.parts.map((p) => p.templateId));
+    const unowned = PART_TEMPLATE_LIST.filter((t) => !ownedTemplates.has(t.templateId));
+    const pool = unowned.length > 0 ? unowned : PART_TEMPLATE_LIST;
+    const picked = pool[Math.floor(Math.random() * pool.length)];
+
+    const newPart: OwnedPart = {
+      uid: `part-${this.profile.nextPartSeq++}`,
+      templateId: picked.templateId,
+      equippedTo: null,
+      slotIndex: null,
+    };
+    this.profile.parts.push(newPart);
+    this.save();
+    return newPart;
+  }
+
+  public upgradeTreehouse(): boolean {
+    if (this.profile.treehouseLevel >= 3) return false;
+    const nextTier = TREEHOUSE_TIERS[this.profile.treehouseLevel as 1 | 2];
+    if (this.profile.gems < nextTier.upgradeGems || this.profile.gears < nextTier.upgradeGears) {
+      return false;
+    }
+    this.profile.gems -= nextTier.upgradeGems;
+    this.profile.gears -= nextTier.upgradeGears;
+    this.profile.treehouseLevel = nextTier.level;
+    this.save();
+    return true;
+  }
+
+  public awardBattleRewards(params: {
+    won: boolean;
+    wavesCleared: number;
+    enemiesDefeated: number;
+    stars: number;
+  }): BattleRewardSummary {
+    const baseGems = params.won ? 65 + params.stars * 15 : Math.max(12, params.wavesCleared * 6);
+    const baseGears = params.won
+      ? 60 + Math.round(params.enemiesDefeated * 0.6)
+      : Math.max(15, params.wavesCleared * 8 + Math.round(params.enemiesDefeated * 0.3));
+    const pilotExp = params.won ? 90 : Math.max(25, params.wavesCleared * 12);
+
+    this.profile.gems += baseGems;
+    this.profile.gears += baseGears;
+    for (const t of TOWER_ORDER) {
+      this.grantPilotExpInternal(t, pilotExp);
+    }
+
+    let droppedPartName: string | null = null;
+    if (params.won) {
+      this.profile.battlesWon += 1;
+      this.profile.bestStarsCh1 = Math.max(this.profile.bestStarsCh1, params.stars);
+      // Drop a bonus part on victory!
+      const ownedSet = new Set(this.profile.parts.map((p) => p.templateId));
+      const candidates = PART_TEMPLATE_LIST.filter((t) => !ownedSet.has(t.templateId));
+      const chosen = (candidates.length > 0 ? candidates : PART_TEMPLATE_LIST)[
+        Math.floor(Math.random() * (candidates.length > 0 ? candidates.length : PART_TEMPLATE_LIST.length))
+      ];
+      this.profile.parts.push({
+        uid: `part-${this.profile.nextPartSeq++}`,
+        templateId: chosen.templateId,
+        equippedTo: null,
+        slotIndex: null,
+      });
+      droppedPartName = chosen.name;
+    }
+
+    this.save();
+    return {
+      gems: baseGems,
+      gears: baseGears,
+      pilotExp,
+      droppedPartName,
+    };
+  }
+}
+
+export const progressionStore = new ProgressionStore();

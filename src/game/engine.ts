@@ -8,7 +8,6 @@ import {
   INITIAL_LIVES,
   LOGICAL_HEIGHT,
   LOGICAL_WIDTH,
-  SELL_REFUND_RATE,
   TOWERS,
   type EnemyType,
   type TowerType,
@@ -16,6 +15,7 @@ import {
 } from '../data/gameData';
 import type { GameAssets } from '../assets/assetLoader';
 import { soundEngine } from '../audio/soundEngine';
+import { progressionStore } from './progression';
 import type {
   EnemyEntity,
   FloatingText,
@@ -281,8 +281,9 @@ export class GameEngine {
   }
 
   public resetLevel(): void {
-    this.gold = INITIAL_GOLD;
-    this.lives = INITIAL_LIVES;
+    const tier = progressionStore.getTreehouseTier();
+    this.gold = tier.startGold;
+    this.lives = tier.maxLives;
     this.waveIndex = -1;
     this.waveActive = false;
     this.waveElapsed = 0;
@@ -446,7 +447,8 @@ export class GameEngine {
   public sellSelectedTower(): boolean {
     const tower = this.getSelectedTower();
     if (!tower) return false;
-    const refund = Math.round(tower.totalSpent * SELL_REFUND_RATE);
+    const refundRate = progressionStore.getTreehouseTier().sellRefundRate;
+    const refund = Math.round(tower.totalSpent * refundRate);
     this.gold += refund;
     this.towers = this.towers.filter((t) => t.id !== tower.id);
     this.selectedStumpId = null;
@@ -475,11 +477,13 @@ export class GameEngine {
   public getSnapshot(): GameSnapshot {
     const boss = this.enemies.find((e) => e.isBoss && !e.dead);
     const nextWave = CHAPTER_1_WAVES[this.waveIndex + 1];
+    const tier = progressionStore.getTreehouseTier();
+    const wavesCleared = this.waveActive ? Math.max(0, this.waveIndex) : Math.max(0, this.waveIndex + 1);
     return {
       screen: this.screen,
       gold: this.gold,
       lives: this.lives,
-      maxLives: INITIAL_LIVES,
+      maxLives: tier.maxLives,
       wave: Math.max(0, this.waveIndex + 1),
       totalWaves: CHAPTER_1_WAVES.length,
       waveActive: this.waveActive,
@@ -495,6 +499,9 @@ export class GameEngine {
       enemiesDefeated: this.enemiesDefeated,
       totalDamageDealt: Math.round(this.totalDamageDealt),
       nextWaveHasFlank: Boolean(nextWave?.hasFlank),
+      treehouseLevel: tier.level,
+      sellRefundRate: tier.sellRefundRate,
+      wavesCleared,
     };
   }
 
@@ -604,7 +611,7 @@ export class GameEngine {
       if (tower.muzzleFlash > 0) tower.muzzleFlash = Math.max(0, tower.muzzleFlash - dt * 7.5);
       if (tower.cooldown > 0) tower.cooldown = Math.max(0, tower.cooldown - dt);
 
-      const stats = TOWERS[tower.type].levels[tower.level - 1];
+      const stats = progressionStore.getEffectiveTowerStats(tower.type, tower.level);
 
       // Rabbit pre-fire charge state
       if (tower.type === 'rabbit' && tower.chargeTimer > 0) {
@@ -706,12 +713,14 @@ export class GameEngine {
     if (this.waveActive && this.pendingSpawns.length === 0 && this.enemies.length === 0) {
       this.waveActive = false;
       const waveDef = CHAPTER_1_WAVES[this.waveIndex];
-      this.gold += waveDef.bonusGold;
+      const tier = progressionStore.getTreehouseTier();
+      const waveBonus = Math.round(waveDef.bonusGold * (1 + tier.waveBonusPct));
+      this.gold += waveBonus;
       this.floatingTexts.push({
         x: this.acornPos.x,
         y: this.acornPos.y - 36,
         vy: -26,
-        text: `波次守住！+${waveDef.bonusGold}金`,
+        text: `波次守住！+${waveBonus}金`,
         color: '#FFD046',
         life: 1.6,
         maxLife: 1.6,
@@ -816,7 +825,7 @@ export class GameEngine {
   }
 
   private fireTower(tower: TowerEntity, target: EnemyEntity): void {
-    const stats = TOWERS[tower.type].levels[tower.level - 1];
+    const stats = progressionStore.getEffectiveTowerStats(tower.type, tower.level);
     tower.cooldown = 1 / stats.fireRate;
     tower.recoil = tower.type === 'rabbit' ? 1.0 : 0.72;
     tower.muzzleFlash = 1.0;
@@ -1272,9 +1281,11 @@ export class GameEngine {
   }
 
   private renderAcornCoreGlow(ctx: CanvasRenderingContext2D): void {
+    const tier = progressionStore.getTreehouseTier();
     const pulse = 0.5 + 0.5 * Math.sin(this.elapsed * 3.1);
     const isHit = this.coreHitTimer > 0;
-    const radius = isHit ? 78 + pulse * 14 : 56 + pulse * 10;
+    const baseRadius = tier.level === 3 ? 86 : tier.level === 2 ? 70 : 56;
+    const radius = isHit ? 88 + pulse * 14 : baseRadius + pulse * 12;
     const grad = ctx.createRadialGradient(
       this.acornPos.x,
       this.acornPos.y,
@@ -1284,11 +1295,15 @@ export class GameEngine {
       radius,
     );
     if (isHit) {
-      grad.addColorStop(0, 'rgba(242, 74, 44, 0.72)');
-      grad.addColorStop(0.5, 'rgba(255, 160, 50, 0.35)');
+      grad.addColorStop(0, 'rgba(242, 74, 44, 0.75)');
+      grad.addColorStop(0.5, 'rgba(255, 160, 50, 0.36)');
       grad.addColorStop(1, 'rgba(242, 74, 44, 0)');
+    } else if (tier.level === 3) {
+      grad.addColorStop(0, `rgba(255, 245, 168, ${0.65 + pulse * 0.2})`);
+      grad.addColorStop(0.45, `rgba(255, 188, 56, ${0.34 + pulse * 0.14})`);
+      grad.addColorStop(1, 'rgba(245, 145, 21, 0)');
     } else {
-      grad.addColorStop(0, `rgba(255, 224, 110, ${0.42 + pulse * 0.18})`);
+      grad.addColorStop(0, `rgba(255, 224, 110, ${0.44 + pulse * 0.18})`);
       grad.addColorStop(0.55, `rgba(245, 145, 21, ${0.18 + pulse * 0.1})`);
       grad.addColorStop(1, 'rgba(245, 145, 21, 0)');
     }
@@ -1296,6 +1311,76 @@ export class GameEngine {
     ctx.beginPath();
     ctx.arc(this.acornPos.x, this.acornPos.y, radius, 0, Math.PI * 2);
     ctx.fill();
+
+    // Lv.2+ Reinforced Treehouse: extra warm watchtower lantern glows + fluttering storybook banners
+    if (tier.level >= 2) {
+      const lanterns = [
+        { x: 0.61 * LOGICAL_WIDTH, y: 0.18 * LOGICAL_HEIGHT },
+        { x: 0.735 * LOGICAL_WIDTH, y: 0.20 * LOGICAL_HEIGHT },
+        { x: 0.605 * LOGICAL_WIDTH, y: 0.38 * LOGICAL_HEIGHT },
+      ];
+      for (let i = 0; i < lanterns.length; i++) {
+        const l = lanterns[i];
+        const lp = 0.6 + 0.4 * Math.sin(this.elapsed * 4 + i * 1.7);
+        const lg = ctx.createRadialGradient(l.x, l.y, 2, l.x, l.y, 24 + lp * 6);
+        lg.addColorStop(0, `rgba(255, 232, 130, ${0.62 * lp})`);
+        lg.addColorStop(1, 'rgba(255, 170, 45, 0)');
+        ctx.fillStyle = lg;
+        ctx.beginPath();
+        ctx.arc(l.x, l.y, 30, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      // Subtle animated golden sanctuary banners flanking balcony
+      const sway = Math.sin(this.elapsed * 3.2) * 3.5;
+      const drawPennant = (bx: number, by: number, col: string) => {
+        ctx.save();
+        ctx.fillStyle = col;
+        ctx.strokeStyle = '#3E3429';
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.moveTo(bx - 7, by);
+        ctx.lineTo(bx + 7, by);
+        ctx.lineTo(bx + 7 + sway, by + 26);
+        ctx.lineTo(bx + sway, by + 19);
+        ctx.lineTo(bx - 7 + sway, by + 26);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      };
+      drawPennant(0.628 * LOGICAL_WIDTH, 0.24 * LOGICAL_HEIGHT, '#FA9E32');
+      drawPennant(0.715 * LOGICAL_WIDTH, 0.24 * LOGICAL_HEIGHT, '#8AAB37');
+    }
+
+    // Lv.3 Grand Sanctuary Fortress: twin glowing mint & amethyst crystal beacons + orbiting golden light motes
+    if (tier.level >= 3) {
+      const beacons = [
+        { x: 0.618 * LOGICAL_WIDTH, y: 0.422 * LOGICAL_HEIGHT, c1: 'rgba(11, 224, 132, 0.65)', c2: 'rgba(11, 224, 132, 0)' },
+        { x: 0.706 * LOGICAL_WIDTH, y: 0.415 * LOGICAL_HEIGHT, c1: 'rgba(199, 125, 255, 0.65)', c2: 'rgba(199, 125, 255, 0)' },
+      ];
+      for (const b of beacons) {
+        const bg = ctx.createRadialGradient(b.x, b.y, 2, b.x, b.y, 34 + pulse * 8);
+        bg.addColorStop(0, b.c1);
+        bg.addColorStop(1, b.c2);
+        ctx.fillStyle = bg;
+        ctx.beginPath();
+        ctx.arc(b.x, b.y, 42, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      // Orbiting golden sanctuary sparkles around acorn core
+      for (let i = 0; i < 6; i++) {
+        const ang = this.elapsed * 1.3 + (i * Math.PI * 2) / 6;
+        const ox = this.acornPos.x + Math.cos(ang) * 34;
+        const oy = this.acornPos.y + Math.sin(ang) * 20;
+        ctx.save();
+        ctx.fillStyle = '#FFF6B8';
+        ctx.globalAlpha = 0.65 + 0.35 * Math.sin(this.elapsed * 5 + i);
+        ctx.beginPath();
+        ctx.arc(ox, oy, 3.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+    }
   }
 
   private renderEntranceHints(ctx: CanvasRenderingContext2D): void {
@@ -1386,7 +1471,7 @@ export class GameEngine {
   private renderSelectedRange(ctx: CanvasRenderingContext2D): void {
     const tower = this.getSelectedTower();
     if (!tower) return;
-    const stats = TOWERS[tower.type].levels[tower.level - 1];
+    const stats = progressionStore.getEffectiveTowerStats(tower.type, tower.level);
 
     ctx.save();
     // Current range
@@ -1401,7 +1486,10 @@ export class GameEngine {
 
     // Preview upgraded range if hovering upgrade button
     if (this.previewUpgradeRange && tower.level < 3) {
-      const nextStats = TOWERS[tower.type].levels[tower.level as 1 | 2];
+      const nextStats = progressionStore.getEffectiveTowerStats(
+        tower.type,
+        (tower.level + 1) as 2 | 3,
+      );
       ctx.beginPath();
       ctx.arc(tower.x, tower.y, nextStats.range, 0, Math.PI * 2);
       ctx.strokeStyle = 'rgba(145, 210, 47, 0.92)';
