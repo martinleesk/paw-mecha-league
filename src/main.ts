@@ -439,5 +439,5 @@ async function bootstrap(): Promise<void> {
 }
 
 bootstrap().catch((err) => {
-  console.error('Failed to initialize Animal Mecha TD:', err);
+  console.error('Failed to initialize Paw Mecha League:', err);
 });

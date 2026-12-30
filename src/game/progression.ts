@@ -51,7 +51,8 @@ export interface BattleRewardSummary {
   droppedPartName: string | null;
 }
 
-const STORAGE_KEY = 'animal-mecha-td-profile-v2';
+const STORAGE_KEY = 'paw-mecha-league-profile-v2';
+const LEGACY_STORAGE_KEY = 'animal-mecha-td-profile-v2';
 
 function createInitialProfile(): SaveProfile {
   return {
@@ -88,7 +89,7 @@ class ProgressionStore {
 
   private load(): SaveProfile {
     try {
-      const raw = localStorage.getItem(STORAGE_KEY);
+      const raw = localStorage.getItem(STORAGE_KEY) ?? localStorage.getItem(LEGACY_STORAGE_KEY);
       if (!raw) return createInitialProfile();
       const parsed = JSON.parse(raw) as SaveProfile;
       if (!parsed || parsed.version !== 2 || !parsed.pilots) {

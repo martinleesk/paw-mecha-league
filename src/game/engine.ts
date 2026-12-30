@@ -42,9 +42,9 @@ interface ViewTransform {
 }
 
 const TOWER_SIZE_BY_LEVEL: Record<1 | 2 | 3, number> = {
-  1: 68,
-  2: 80,
-  3: 92,
+  1: 72,
+  2: 72,
+  3: 72,
 };
 
 export class GameEngine {
@@ -539,7 +539,6 @@ export class GameEngine {
     // 2. Update enemies
     for (const enemy of this.enemies) {
       if (enemy.dead || enemy.reachedGoal) continue;
-      enemy.walkPhase += dt * (enemy.type === 'fast' ? 12 : enemy.isBoss ? 4.5 : 7.5);
       if (enemy.hitFlash > 0) enemy.hitFlash = Math.max(0, enemy.hitFlash - dt);
       enemy.knockbackX *= Math.pow(0.001, dt);
       enemy.knockbackY *= Math.pow(0.001, dt);
@@ -582,6 +581,9 @@ export class GameEngine {
       const dy = nextPt.y - enemy.y;
       const dist = Math.hypot(dx, dy);
       const step = speed * dt;
+      // Tie stride/wheel phase directly to actual distance moved (zero sliding, slows proportionally when frozen)
+      const strideRate = enemy.type === 'fast' ? 0.16 : enemy.isBoss ? 0.095 : 0.13;
+      enemy.walkPhase += step * strideRate;
 
       if (Math.abs(dx) > 1.5) {
         enemy.facingLeft = dx < 0;
@@ -1330,26 +1332,53 @@ export class GameEngine {
         ctx.arc(l.x, l.y, 30, 0, Math.PI * 2);
         ctx.fill();
       }
-      // Subtle animated golden sanctuary banners flanking balcony
-      const sway = Math.sin(this.elapsed * 3.2) * 3.5;
-      const drawPennant = (bx: number, by: number, col: string) => {
+      // Grounded wooden flagpoles bolted onto balcony railings (zero floating pennants)
+      const sway = Math.sin(this.elapsed * 3.0) * 2.8;
+      const drawMountedFlag = (poleX: number, baseY: number, col: string) => {
+        const poleTop = baseY - 34;
         ctx.save();
+        // Wooden flagpole shaft anchored to balcony post
+        ctx.strokeStyle = '#3E3429';
+        ctx.lineWidth = 4.6;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(poleX, baseY);
+        ctx.lineTo(poleX, poleTop);
+        ctx.stroke();
+
+        ctx.strokeStyle = '#B96423';
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.moveTo(poleX, baseY);
+        ctx.lineTo(poleX, poleTop);
+        ctx.stroke();
+
+        // Wooden finial knob at top of pole
+        ctx.fillStyle = '#FFD046';
+        ctx.strokeStyle = '#3E3429';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.arc(poleX, poleTop - 2, 3.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Flag cloth attached cleanly to right side of pole
         ctx.fillStyle = col;
         ctx.strokeStyle = '#3E3429';
         ctx.lineWidth = 1.8;
         ctx.beginPath();
-        ctx.moveTo(bx - 7, by);
-        ctx.lineTo(bx + 7, by);
-        ctx.lineTo(bx + 7 + sway, by + 26);
-        ctx.lineTo(bx + sway, by + 19);
-        ctx.lineTo(bx - 7 + sway, by + 26);
+        ctx.moveTo(poleX + 1, poleTop + 2);
+        ctx.lineTo(poleX + 20, poleTop + 5 + sway * 0.6);
+        ctx.lineTo(poleX + 15, poleTop + 11 + sway * 0.5);
+        ctx.lineTo(poleX + 20, poleTop + 17 + sway * 0.7);
+        ctx.lineTo(poleX + 1, poleTop + 18);
         ctx.closePath();
         ctx.fill();
         ctx.stroke();
         ctx.restore();
       };
-      drawPennant(0.628 * LOGICAL_WIDTH, 0.24 * LOGICAL_HEIGHT, '#FA9E32');
-      drawPennant(0.715 * LOGICAL_WIDTH, 0.24 * LOGICAL_HEIGHT, '#8AAB37');
+      drawMountedFlag(0.625 * LOGICAL_WIDTH, 0.285 * LOGICAL_HEIGHT, '#FA9E32');
+      drawMountedFlag(0.722 * LOGICAL_WIDTH, 0.29 * LOGICAL_HEIGHT, '#8AAB37');
     }
 
     // Lv.3 Grand Sanctuary Fortress: twin glowing mint & amethyst crystal beacons + orbiting golden light motes
@@ -1507,25 +1536,48 @@ export class GameEngine {
     const drawW = targetH * aspect;
     const drawH = targetH;
 
-    const bob = Math.sin(tower.bobPhase) * 1.8;
-    const recoilPush = tower.recoil * (tower.type === 'rabbit' ? 9 : 5.5);
+    // Subtle idle breathing (grounded base, never floats off stump)
+    const idleScaleY = 1 + Math.sin(tower.bobPhase) * 0.012;
+    const recoilPush = tower.recoil * (tower.type === 'rabbit' ? 7 : 4.5);
     const dir = tower.facingLeft ? -1 : 1;
-    const scaleX = 1 - tower.recoil * 0.08;
-    const scaleY = 1 + tower.recoil * 0.07;
+    const scaleX = 1 - tower.recoil * 0.06;
+    const scaleY = idleScaleY + tower.recoil * 0.05;
 
-    // Ground contact shadow on stump
+    // Grounded wooden pad shadow seated directly onto tree stump surface
     ctx.save();
-    ctx.fillStyle = 'rgba(32, 24, 16, 0.36)';
+    const shadowGrad = ctx.createRadialGradient(
+      tower.x,
+      tower.y + 4,
+      4,
+      tower.x,
+      tower.y + 4,
+      drawW * 0.44,
+    );
+    shadowGrad.addColorStop(0, 'rgba(36, 24, 14, 0.52)');
+    shadowGrad.addColorStop(0.7, 'rgba(36, 24, 14, 0.24)');
+    shadowGrad.addColorStop(1, 'rgba(36, 24, 14, 0)');
+    ctx.fillStyle = shadowGrad;
     ctx.beginPath();
-    ctx.ellipse(tower.x, tower.y + 4, drawW * 0.38, 10, 0, 0, Math.PI * 2);
+    ctx.ellipse(tower.x, tower.y + 4, drawW * 0.44, 12, 0, 0, Math.PI * 2);
     ctx.fill();
     ctx.restore();
 
-    // Draw sprite anchored on top of stump
+    // Draw sprite anchored firmly onto the stump top (crop bottom 5% painted grass strip so wheels/treads sit flush)
+    const srcCropH = img.naturalHeight * 0.94;
     ctx.save();
-    ctx.translate(tower.x - dir * recoilPush, tower.y + 6 + bob);
+    ctx.translate(tower.x - dir * recoilPush, tower.y + 9);
     ctx.scale((tower.facingLeft ? -1 : 1) * scaleX, scaleY);
-    ctx.drawImage(img, -drawW * 0.5, -drawH, drawW, drawH);
+    ctx.drawImage(
+      img,
+      0,
+      0,
+      img.naturalWidth,
+      srcCropH,
+      -drawW * 0.5,
+      -drawH,
+      drawW,
+      drawH,
+    );
     ctx.restore();
 
     // Rabbit visible charging blossom orb at muzzle
@@ -1554,7 +1606,7 @@ export class GameEngine {
         ctx.strokeStyle = '#3E3429';
         ctx.lineWidth = 1.6;
         ctx.beginPath();
-        ctx.arc(startX + i * 11, tower.y + 12, 4.2, 0, Math.PI * 2);
+        ctx.arc(startX + i * 11, tower.y + 14, 4.2, 0, Math.PI * 2);
         ctx.fill();
         ctx.stroke();
         ctx.restore();
@@ -1571,14 +1623,22 @@ export class GameEngine {
 
     const ex = enemy.x + enemy.knockbackX;
     const ey = enemy.y + enemy.knockbackY;
-    const waddleBob = Math.abs(Math.sin(enemy.walkPhase)) * (enemy.isBoss ? 3.5 : 4.5);
-    const tilt = Math.sin(enemy.walkPhase) * (enemy.type === 'fast' ? 0.08 : 0.055);
+    // Natural ground-synced locomotion: wheeled fast unit rolls smoothly with subtle suspension bounce;
+    // legged clockwork robots step with crisp stride lift & gentle alternating sway
+    const isWheeled = enemy.type === 'fast';
+    const waddleBob = isWheeled
+      ? Math.abs(Math.sin(enemy.walkPhase * 1.6)) * 1.2
+      : Math.abs(Math.sin(enemy.walkPhase)) * (enemy.isBoss ? 2.4 : 3.2);
+    const tilt = isWheeled
+      ? (enemy.facingLeft ? -0.04 : 0.04)
+      : Math.sin(enemy.walkPhase) * (enemy.isBoss ? 0.028 : 0.042);
+    const stepSquash = isWheeled ? 1 : 1 - Math.abs(Math.sin(enemy.walkPhase)) * 0.03;
 
-    // Contact shadow on wooden bridge
+    // Contact shadow firmly on wooden bridge
     ctx.save();
-    ctx.fillStyle = 'rgba(26, 19, 12, 0.38)';
+    ctx.fillStyle = 'rgba(26, 19, 12, 0.42)';
     ctx.beginPath();
-    ctx.ellipse(ex, ey + 2, drawW * 0.36, Math.max(7, drawH * 0.14), 0, 0, Math.PI * 2);
+    ctx.ellipse(ex, ey + 2, drawW * 0.36, Math.max(6, drawH * 0.13), 0, 0, Math.PI * 2);
     ctx.fill();
     ctx.restore();
 
@@ -1588,7 +1648,7 @@ export class GameEngine {
     ctx.rotate(tilt);
     // Sheet B robots face left by default (basic/fast/boss face left, heavy slightly left)
     const flipX = enemy.facingLeft ? 1 : -1;
-    ctx.scale(flipX, 1);
+    ctx.scale(flipX, stepSquash);
 
     if (enemy.hitFlash > 0 || enemy.slowTimer > 0) {
       const tw = Math.min(256, Math.max(32, Math.ceil(drawW * 2)));

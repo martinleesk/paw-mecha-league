@@ -1,6 +1,6 @@
 /* ==========================================================================
-   《動物機甲守樹屋》Style Guide v1.0 — Storybook Wood & Cream UI System
-   Palette extracted directly from approved Design Sheets A–D
+   《萌甲大聯盟》PAW MECHA LEAGUE — Style Guide v1.0 Storybook Wood & Cream UI
+   Palette extracted directly from approved Design Sheets A–D & Final Logo
    ========================================================================== */
 
 :root {
@@ -53,6 +53,18 @@ body {
   display: none !important;
 }
 
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
 /* ==================== APP SHELL & CANVAS ==================== */
 .app-shell {
   position: relative;
@@ -78,7 +90,7 @@ body {
   flex-direction: column;
   justify-content: space-between;
   align-items: center;
-  padding: clamp(16px, 3vh, 34px) 24px clamp(20px, 4.5vh, 44px);
+  padding: 0 24px clamp(16px, 3.8vh, 36px);
 }
 
 .title-cover-bg {
@@ -102,9 +114,9 @@ body {
   inset: 0;
   background: linear-gradient(
     to bottom,
-    rgba(27, 20, 14, 0.25) 0%,
-    rgba(27, 20, 14, 0.04) 42%,
-    rgba(27, 20, 14, 0.36) 100%
+    rgba(27, 20, 14, 0.14) 0%,
+    rgba(27, 20, 14, 0.02) 45%,
+    rgba(27, 20, 14, 0.34) 100%
   );
 }
 
@@ -115,72 +127,48 @@ body {
   flex-direction: column;
   justify-content: space-between;
   align-items: center;
-  max-width: 1120px;
+  max-width: 1180px;
 }
 
 .title-banner-wrap {
   display: flex;
   justify-content: center;
-  margin-top: clamp(4px, 1.5vh, 14px);
+  width: 100%;
 }
 
-.title-ribbon-card {
-  position: relative;
-  text-align: center;
-  background: linear-gradient(180deg, #ffb44c 0%, #f59326 60%, #e07a17 100%);
-  border: 4px solid var(--ink-bark);
-  border-radius: 24px;
-  padding: 12px 44px 16px;
-  box-shadow:
-    0 8px 0 var(--wood-dark),
-    0 14px 28px rgba(24, 15, 8, 0.45),
-    inset 0 2px 0 rgba(255, 245, 214, 0.65);
+.title-plaque-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
 }
 
-.title-ribbon-card::before {
-  content: '';
-  position: absolute;
-  inset: 6px;
-  border: 2px dashed rgba(255, 244, 214, 0.72);
-  border-radius: 17px;
-  pointer-events: none;
+.title-logo-img {
+  width: clamp(320px, 44vw, 560px);
+  max-height: 36vh;
+  height: auto;
+  object-fit: contain;
+  display: block;
+  filter: drop-shadow(0 10px 18px rgba(24, 14, 6, 0.5));
 }
 
-.title-chapter-tag {
-  display: inline-block;
-  font-size: 13px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  color: #fff8e7;
-  background: rgba(62, 52, 41, 0.68);
-  padding: 3px 14px;
-  border-radius: 999px;
-  margin-bottom: 4px;
-}
-
-.game-title {
-  margin: 2px 0 4px;
+.title-wood-plate {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 5px 20px;
+  background: linear-gradient(180deg, #b86c2b 0%, #8b4917 100%);
+  border: 3px solid var(--ink-bark);
+  border-radius: 10px;
+  color: #fff6df;
   font-family: var(--font-display);
-  font-size: clamp(32px, 5vw, 56px);
-  font-weight: 900;
-  letter-spacing: 0.06em;
-  line-height: 1.12;
-  color: #fff8e6;
-  text-shadow:
-    -3px -3px 0 var(--ink-bark),
-    3px -3px 0 var(--ink-bark),
-    -3px 3px 0 var(--ink-bark),
-    3px 3px 0 var(--ink-bark),
-    0 6px 0 var(--ink-bark),
-    0 10px 18px rgba(0, 0, 0, 0.42);
-}
-
-.game-subtitle {
-  margin: 0;
-  font-size: clamp(13px, 1.5vw, 16px);
-  font-weight: 700;
-  color: #3e2816;
-  text-shadow: 0 1px 0 rgba(255, 242, 214, 0.7);
+  font-size: clamp(12.5px, 1.4vw, 15px);
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-shadow: 0 2px 0 var(--ink-bark);
+  box-shadow:
+    0 4px 0 var(--ink-bark),
+    inset 0 1.5px 0 rgba(255, 224, 172, 0.45);
 }
 
 .title-actions {
@@ -890,12 +878,14 @@ dialog.wood-dialog[open] {
 
 .modal-ribbon {
   text-align: center;
-  background: linear-gradient(180deg, #ffb44c 0%, #e78119 100%);
+  background: linear-gradient(180deg, #b86c2b 0%, #8b4917 100%);
   border: 3px solid var(--ink-bark);
-  border-radius: 16px;
+  border-radius: 12px;
   padding: 8px 20px;
-  margin-bottom: 18px;
-  box-shadow: 0 4px 0 var(--wood-dark);
+  margin-bottom: 16px;
+  box-shadow:
+    0 4px 0 var(--ink-bark),
+    inset 0 2px 0 rgba(255, 224, 172, 0.4);
 }
 
 .modal-ribbon h1 {
@@ -1255,10 +1245,10 @@ dialog.wood-dialog[open] {
   color: #6d3608;
 }
 
-/* Tab 1: Pilots & 3-Stage Evolution */
+/* Tab 1: Pilots & 3-Stage Evolution (Data-driven expandable roster + fit-size detail panel) */
 .nurture-pilots-layout {
   display: grid;
-  grid-template-columns: 270px 1fr;
+  grid-template-columns: minmax(220px, 260px) minmax(0, 1fr);
   gap: 14px;
   height: 100%;
   min-height: 0;
@@ -1267,12 +1257,41 @@ dialog.wood-dialog[open] {
 .pilot-roster {
   display: flex;
   flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.roster-header-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.roster-header-row .section-heading {
+  margin: 0;
+}
+
+.roster-count-pill {
+  font-size: 12px;
+  font-weight: 800;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: #f5dbb0;
+  border: 1.5px solid var(--stitch-brown);
+  color: #6d3608;
+  white-space: nowrap;
 }
 
 .pilot-roster-list {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
+  overflow-y: auto;
+  padding-right: 4px;
+  flex: 1;
+  min-height: 0;
 }
 
 .pilot-roster-card {
@@ -1282,9 +1301,10 @@ dialog.wood-dialog[open] {
   text-align: left;
   background: #fff7e5;
   border: 2.5px solid var(--stitch-brown);
-  border-radius: 16px;
+  border-radius: 14px;
   padding: 8px 10px;
   cursor: pointer;
+  min-width: 0;
   transition: transform 0.12s ease, border-color 0.12s ease, background 0.12s ease;
 }
 
@@ -1299,15 +1319,21 @@ dialog.wood-dialog[open] {
 }
 
 .roster-badge {
-  width: 52px;
-  height: 58px;
+  width: 48px;
+  height: 52px;
   object-fit: contain;
   flex-shrink: 0;
 }
 
+.roster-meta {
+  min-width: 0;
+  flex: 1;
+}
+
 .roster-name {
-  font-size: 15px;
+  font-size: 14.5px;
   font-weight: 900;
+  line-height: 1.25;
 }
 
 .roster-sub {
@@ -1323,8 +1349,8 @@ dialog.wood-dialog[open] {
 }
 
 .mini-star {
-  width: 16px;
-  height: 16px;
+  width: 15px;
+  height: 15px;
   object-fit: contain;
 }
 
@@ -1332,13 +1358,16 @@ dialog.wood-dialog[open] {
   display: flex;
   flex-direction: column;
   overflow-y: auto;
+  min-width: 0;
+  min-height: 0;
 }
 
 .pilot-detail-top {
   display: grid;
-  grid-template-columns: minmax(290px, 0.95fr) 1.15fr;
-  gap: 18px;
+  grid-template-columns: minmax(260px, 0.92fr) minmax(0, 1.08fr);
+  gap: 16px;
   align-items: start;
+  width: 100%;
 }
 
 .pilot-stage-showcase {
@@ -1349,34 +1378,60 @@ dialog.wood-dialog[open] {
   background: radial-gradient(circle at 50% 45%, #fff9eb 0%, #f3d59c 100%);
   border: 2.5px dashed var(--stitch-brown);
   border-radius: 18px;
-  padding: 14px 12px;
+  padding: 12px;
+  min-width: 0;
+  width: 100%;
 }
 
 .showcase-sprites {
+  display: grid;
+  grid-template-columns: 1fr 1.15fr;
+  align-items: end;
+  justify-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 170px;
+}
+
+.showcase-slot {
   display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  gap: 14px;
-  min-height: 175px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  width: 100%;
+  min-width: 0;
+}
+
+.showcase-tag {
+  font-size: 11px;
+  font-weight: 800;
+  color: #6d3608;
+  background: rgba(255, 248, 226, 0.9);
+  border: 1.5px solid var(--stitch-brown);
+  border-radius: 999px;
+  padding: 1px 10px;
+  white-space: nowrap;
 }
 
 .showcase-pilot-img {
-  height: 138px;
+  height: 136px;
+  max-width: 100%;
   object-fit: contain;
   filter: drop-shadow(0 6px 8px rgba(42, 26, 12, 0.25));
 }
 
 .showcase-mecha-img {
-  height: 168px;
-  max-width: 210px;
+  height: 152px;
+  max-width: 100%;
   object-fit: contain;
   filter: drop-shadow(0 8px 10px rgba(42, 26, 12, 0.3));
 }
 
 .evo-switcher {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 8px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
   width: 100%;
 }
 
@@ -1384,15 +1439,19 @@ dialog.wood-dialog[open] {
   display: flex;
   flex-direction: column;
   align-items: center;
+  justify-content: center;
+  text-align: center;
   gap: 2px;
-  padding: 7px 6px;
+  padding: 6px 4px;
   border-radius: 12px;
   border: 2.5px solid var(--stitch-brown);
   background: #fff7e6;
   color: var(--ink-bark);
   font-weight: 800;
-  font-size: 12.5px;
+  font-size: 12px;
+  line-height: 1.25;
   cursor: pointer;
+  min-width: 0;
 }
 
 .evo-stage-btn small {
@@ -1414,57 +1473,65 @@ dialog.wood-dialog[open] {
 
 .evo-perk-note {
   margin: 0;
-  font-size: 12.5px;
+  font-size: 12px;
   font-weight: 700;
   color: #5b3b18;
   text-align: center;
+  line-height: 1.4;
 }
 
 .pilot-info-col {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 10px;
+  min-width: 0;
+  width: 100%;
 }
 
 .pilot-title-bar {
   display: flex;
   align-items: center;
-  gap: 10px;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 
 .pilot-title-bar h2 {
   margin: 0;
   font-family: var(--font-display);
-  font-size: 26px;
+  font-size: 23px;
   font-weight: 900;
+  line-height: 1.2;
 }
 
 .role-tag {
-  font-size: 12.5px;
+  font-size: 12px;
   font-weight: 800;
-  padding: 3px 12px;
+  padding: 3px 10px;
   border-radius: 999px;
-  background: var(--ribbon-orange);
+  background: var(--wood-mid);
   color: #fff;
   border: 2px solid var(--ink-bark);
+  white-space: nowrap;
 }
 
 .exp-block {
   background: #fff8e8;
   border: 2px dashed var(--stitch-brown);
   border-radius: 14px;
-  padding: 10px 12px;
+  padding: 9px 12px;
 }
 
 .exp-header {
   display: flex;
   justify-content: space-between;
-  font-size: 14px;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 13.5px;
   margin-bottom: 6px;
 }
 
 .wood-progress-track {
-  height: 16px;
+  height: 15px;
   background: #5c3a1f;
   border: 2.5px solid var(--ink-bark);
   border-radius: 999px;
@@ -1484,15 +1551,16 @@ dialog.wood-dialog[open] {
 
 .exp-hint {
   margin: 6px 0 0;
-  font-size: 12px;
+  font-size: 11.5px;
   color: #694c2f;
   font-weight: 700;
+  line-height: 1.4;
 }
 
 .pilot-stats-compare,
 .loadout-live-stats {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
 }
 
@@ -1504,18 +1572,21 @@ dialog.wood-dialog[open] {
   display: flex;
   flex-direction: column;
   gap: 2px;
+  min-width: 0;
 }
 
 .compare-chip span {
-  font-size: 11.5px;
+  font-size: 11px;
   font-weight: 700;
   color: #7c5c3c;
 }
 
 .compare-chip strong {
   font-family: var(--font-display);
-  font-size: 14.5px;
+  font-size: 14px;
   color: var(--ink-bark);
+  overflow-wrap: break-word;
+  line-height: 1.3;
 }
 
 .compare-chip em {
@@ -1526,7 +1597,15 @@ dialog.wood-dialog[open] {
 .pilot-action-row {
   display: flex;
   flex-direction: column;
-  gap: 9px;
+  gap: 8px;
+}
+
+.pilot-action-row .wood-cta {
+  width: 100%;
+  font-size: 14.5px;
+  padding: 9px 14px;
+  line-height: 1.3;
+  text-align: center;
 }
 
 .pilot-action-row .wood-cta:disabled,
@@ -1540,67 +1619,72 @@ dialog.wood-dialog[open] {
 
 .max-badge {
   text-align: center;
-  padding: 10px 14px;
+  padding: 9px 12px;
   border-radius: 14px;
   background: #ffe99e;
   border: 2.5px solid var(--wood-mid);
   font-weight: 900;
+  font-size: 14px;
   color: #743e00;
 }
 
-/* Tab 2: Parts Equipment & Crafting */
+/* Tab 2: Parts Equipment & Categorized Inventory */
 .nurture-parts-layout {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 10px;
   height: 100%;
+  min-height: 0;
 }
 
 .parts-tower-strip {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 10px;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 8px;
 }
 
 .parts-tower-pill {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   background: #fff7e6;
   border: 3px solid var(--wood-mid);
-  border-radius: 16px;
-  padding: 6px 12px;
+  border-radius: 14px;
+  padding: 6px 10px;
   cursor: pointer;
   text-align: left;
+  min-width: 0;
 }
 
 .parts-tower-pill.is-selected {
   background: #ffe7a8;
   border-color: var(--ink-bark);
-  box-shadow: 0 4px 0 var(--wood-dark);
+  box-shadow: 0 3px 0 var(--wood-dark);
 }
 
 .parts-tower-pill img {
-  width: 44px;
-  height: 48px;
+  width: 40px;
+  height: 44px;
   object-fit: contain;
+  flex-shrink: 0;
 }
 
 .parts-tower-pill strong {
   display: block;
-  font-size: 14px;
+  font-size: 13.5px;
+  line-height: 1.25;
 }
 
 .parts-tower-pill span {
-  font-size: 12px;
+  font-size: 11.5px;
   font-weight: 700;
   color: #6b4e31;
 }
 
 .parts-main-grid {
   display: grid;
-  grid-template-columns: 0.95fr 1.25fr;
-  gap: 14px;
+  grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.28fr);
+  gap: 12px;
   flex: 1;
   min-height: 0;
 }
@@ -1608,56 +1692,66 @@ dialog.wood-dialog[open] {
 .parts-loadout-panel {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 10px;
+  min-width: 0;
+  overflow-y: auto;
 }
 
 .loadout-header {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
+}
+
+.loadout-title-wrap {
+  min-width: 0;
 }
 
 .loadout-mecha-thumb {
-  width: 72px;
-  height: 72px;
+  width: 64px;
+  height: 64px;
   object-fit: contain;
   background: #fff6df;
   border: 2.5px solid var(--wood-mid);
-  border-radius: 16px;
+  border-radius: 14px;
   padding: 4px;
+  flex-shrink: 0;
 }
 
 .loadout-header h2 {
   margin: 0;
-  font-size: 19px;
+  font-size: 17.5px;
+  line-height: 1.25;
 }
 
 .loadout-sub {
-  margin: 3px 0 0;
-  font-size: 12.5px;
+  margin: 2px 0 0;
+  font-size: 12px;
   color: #6b4e31;
   font-weight: 700;
+  line-height: 1.35;
 }
 
 .part-sockets-row {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 12px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
 }
 
 .part-socket-card {
   background: #fff8e8;
-  border: 3.5px solid var(--wood-mid);
-  border-radius: 18px;
-  padding: 12px 10px;
+  border: 3px solid var(--wood-mid);
+  border-radius: 16px;
+  padding: 10px 8px;
   display: flex;
   flex-direction: column;
   align-items: center;
   text-align: center;
   gap: 4px;
   cursor: pointer;
-  min-height: 158px;
+  min-height: 146px;
   justify-content: center;
+  min-width: 0;
 }
 
 .part-socket-card.is-active {
@@ -1667,7 +1761,7 @@ dialog.wood-dialog[open] {
 }
 
 .socket-label {
-  font-size: 11.5px;
+  font-size: 11px;
   font-weight: 800;
   color: #7c5c3c;
   background: #f5dbb0;
@@ -1687,37 +1781,39 @@ dialog.wood-dialog[open] {
 }
 
 .socket-name {
-  font-size: 14px;
+  font-size: 13.5px;
   font-weight: 900;
+  line-height: 1.25;
 }
 
 .socket-bonus {
-  font-size: 11.5px;
+  font-size: 11px;
   font-weight: 700;
   color: #3a7c15;
+  line-height: 1.3;
 }
 
 .socket-unequip-btn {
-  margin-top: 4px;
-  padding: 3px 12px;
+  margin-top: 3px;
+  padding: 3px 11px;
   border-radius: 999px;
   border: 2px solid var(--ink-bark);
   background: #f5b971;
   color: var(--ink-bark);
-  font-size: 12px;
+  font-size: 11.5px;
   font-weight: 800;
   cursor: pointer;
 }
 
 .socket-empty-plus {
-  font-size: 32px;
+  font-size: 28px;
   font-weight: 900;
   color: #b48955;
   line-height: 1;
 }
 
 .socket-empty-text {
-  font-size: 12px;
+  font-size: 11.5px;
   color: #7c5c3c;
   font-weight: 700;
 }
@@ -1726,19 +1822,63 @@ dialog.wood-dialog[open] {
   display: flex;
   flex-direction: column;
   min-height: 0;
+  min-width: 0;
 }
 
 .inv-header-row {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 10px;
-  margin-bottom: 10px;
+  gap: 8px;
+  margin-bottom: 8px;
   flex-wrap: wrap;
 }
 
 .inv-header-row .section-heading {
   margin: 0;
+  font-size: 17px;
+}
+
+.inv-header-row .wood-cta-sm {
+  font-size: 13px;
+  padding: 6px 12px;
+}
+
+.part-category-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.part-cat-pill {
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 2px solid var(--stitch-brown);
+  background: #fff7e5;
+  color: var(--ink-bark);
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.12s ease, border-color 0.12s ease;
+}
+
+.part-cat-pill.is-active {
+  background: linear-gradient(180deg, #b86c2b 0%, #8b4917 100%);
+  border-color: var(--ink-bark);
+  color: #fff8e6;
+}
+
+.parts-empty-note {
+  padding: 20px 14px;
+  text-align: center;
+  font-size: 13px;
+  font-weight: 700;
+  color: #7c5c3c;
+  background: #fff8e8;
+  border: 2px dashed var(--stitch-brown);
+  border-radius: 14px;
 }
 
 .parts-inventory-list {
@@ -1746,7 +1886,8 @@ dialog.wood-dialog[open] {
   flex-direction: column;
   gap: 8px;
   overflow-y: auto;
-  max-height: 390px;
+  flex: 1;
+  min-height: 0;
   padding-right: 4px;
 }
 
@@ -1758,6 +1899,7 @@ dialog.wood-dialog[open] {
   border: 2.5px solid var(--stitch-brown);
   border-radius: 14px;
   padding: 8px 10px;
+  min-width: 0;
 }
 
 .part-inv-card.rarity-rare {
@@ -1770,8 +1912,8 @@ dialog.wood-dialog[open] {
 }
 
 .part-inv-icon {
-  width: 42px;
-  height: 42px;
+  width: 44px;
+  height: 44px;
   flex-shrink: 0;
 }
 
@@ -1783,13 +1925,24 @@ dialog.wood-dialog[open] {
 .part-inv-head {
   display: flex;
   align-items: center;
-  gap: 6px;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.cat-badge {
+  font-size: 10.5px;
+  font-weight: 800;
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: #f5dbb0;
+  border: 1px solid var(--stitch-brown);
+  color: #6d3608;
 }
 
 .rarity-tag {
-  font-size: 11px;
+  font-size: 10.5px;
   font-weight: 800;
-  padding: 1px 7px;
+  padding: 1px 6px;
   border-radius: 999px;
   border: 1.5px solid var(--ink-bark);
 }
@@ -1807,9 +1960,11 @@ dialog.wood-dialog[open] {
 }
 
 .part-inv-summary {
-  font-size: 12.5px;
+  font-size: 12px;
   font-weight: 700;
   color: #3a7c15;
+  line-height: 1.35;
+  margin-top: 2px;
 }
 
 .part-inv-holder {
@@ -1819,15 +1974,16 @@ dialog.wood-dialog[open] {
 }
 
 .part-equip-btn {
-  padding: 7px 12px;
-  border-radius: 12px;
+  padding: 6px 11px;
+  border-radius: 10px;
   border: 2.5px solid var(--ink-bark);
   background: linear-gradient(180deg, #9dd93a 0%, #7ba32a 100%);
   color: #fff;
   font-weight: 800;
-  font-size: 12.5px;
+  font-size: 12px;
   cursor: pointer;
   white-space: nowrap;
+  flex-shrink: 0;
   text-shadow: 0 1.5px 0 var(--ink-bark);
 }
 
@@ -1841,8 +1997,8 @@ dialog.wood-dialog[open] {
 /* Tab 3: Treehouse Base Upgrade */
 .nurture-treehouse-layout {
   display: grid;
-  grid-template-columns: 1.15fr 1fr;
-  gap: 16px;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  gap: 14px;
   height: 100%;
   align-items: start;
 }
@@ -1850,7 +2006,8 @@ dialog.wood-dialog[open] {
 .treehouse-visual-panel {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 10px;
+  min-width: 0;
 }
 
 .treehouse-frame {
@@ -1874,7 +2031,7 @@ dialog.wood-dialog[open] {
   left: 10px;
   right: 10px;
   bottom: 10px;
-  background: rgba(42, 28, 16, 0.84);
+  background: rgba(42, 28, 16, 0.86);
   border: 2px solid var(--coin-gold);
   border-radius: 12px;
   padding: 7px 12px;
@@ -1886,49 +2043,51 @@ dialog.wood-dialog[open] {
 
 .treehouse-art-caption strong {
   font-family: var(--font-display);
-  font-size: 16px;
+  font-size: 15.5px;
   color: var(--coin-gold);
 }
 
 .treehouse-art-caption span {
-  font-size: 12.5px;
+  font-size: 12px;
 }
 
 .treehouse-upgrade-panel {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 10px;
+  min-width: 0;
 }
 
 .treehouse-intro {
   margin: 0;
-  font-size: 13.5px;
+  font-size: 13px;
   font-weight: 700;
   color: #5b3f23;
-  line-height: 1.5;
+  line-height: 1.45;
 }
 
 .treehouse-stat-list {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 7px;
 }
 
 .th-stat-row {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 8px;
   background: #fff8e8;
   border: 2px dashed var(--stitch-brown);
   border-radius: 12px;
-  padding: 8px 12px;
-  font-size: 14px;
+  padding: 7px 12px;
+  font-size: 13.5px;
   font-weight: 700;
 }
 
 .th-stat-row strong {
   font-family: var(--font-display);
-  font-size: 16px;
+  font-size: 15px;
 }
 
 .th-stat-row .delta {
@@ -1939,26 +2098,32 @@ dialog.wood-dialog[open] {
   background: #fff7e2;
   border: 2px solid var(--wood-mid);
   border-radius: 14px;
-  padding: 10px 14px;
+  padding: 9px 13px;
 }
 
 .th-highlights h3 {
-  margin: 0 0 6px;
-  font-size: 14px;
+  margin: 0 0 5px;
+  font-size: 13.5px;
   color: #743e00;
 }
 
 .th-highlights ul {
   margin: 0;
   padding-left: 18px;
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: 700;
-  line-height: 1.55;
+  line-height: 1.5;
 }
 
 .th-action-wrap {
   display: flex;
   flex-direction: column;
+}
+
+.th-action-wrap .wood-cta {
+  width: 100%;
+  font-size: 15px;
+  padding: 10px 16px;
 }
 
 .nurture-toast {
@@ -1973,7 +2138,7 @@ dialog.wood-dialog[open] {
   border-radius: 999px;
   padding: 10px 22px;
   font-weight: 800;
-  font-size: 14.5px;
+  font-size: 14px;
   box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45);
 }
 
@@ -1984,13 +2149,13 @@ dialog.wood-dialog[open] {
   border-radius: 14px;
   padding: 10px 12px;
   margin-bottom: 14px;
-  font-size: 13.5px;
+  font-size: 13px;
   font-weight: 800;
   color: #633408;
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 10px;
+  gap: 8px;
 }
 
 .reward-pill {

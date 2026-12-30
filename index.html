@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-    <title>動物機甲守樹屋 — 第一章：黃昏森林</title>
+    <title>萌甲大聯盟 PAW MECHA LEAGUE — 第一章：黃昏森林</title>
     <link rel="icon" type="image/png" href="./assets/ui/icon-coin.png" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -15,19 +15,23 @@
   <body>
     <div id="app" class="app-shell">
       <!-- Fullscreen Landscape Battlefield Canvas -->
-      <canvas id="game-canvas" aria-label="動物機甲守樹屋戰場"></canvas>
+      <canvas id="game-canvas" aria-label="萌甲大聯盟戰場"></canvas>
 
-      <!-- TITLE SCREEN (Full Game Cover + Display Ribbon + Clean Actions) -->
+      <!-- TITLE SCREEN (Full Open-Top Game Cover + Approved Wooden Plaque Logo, Zero Ribbon Banner) -->
       <section id="title-screen" class="title-screen" aria-label="標題畫面">
         <div class="title-cover-bg" aria-hidden="true">
           <img src="./assets/maps/game-cover.webp" alt="" class="title-cover-img" />
         </div>
         <div class="title-content">
           <div class="title-banner-wrap">
-            <div class="title-ribbon-card">
-              <span class="title-chapter-tag">第一章 · 黃昏森林守衛戰</span>
-              <h1 class="game-title">動物機甲守樹屋</h1>
-              <p class="game-subtitle">四位萌寵機師集結，以手繪機甲迎擊發條機械人軍團</p>
+            <div class="title-plaque-wrap">
+              <img
+                src="./assets/ui/paw-mecha-logo.png"
+                alt="萌甲大聯盟 PAW MECHA LEAGUE"
+                class="title-logo-img"
+              />
+              <h1 class="sr-only">萌甲大聯盟 PAW MECHA LEAGUE</h1>
+              <div class="title-wood-plate">第一章 · 黃昏森林守衛戰</div>
             </div>
           </div>
 
@@ -162,7 +166,7 @@
       <div class="rotate-hint" aria-live="polite">
         <div class="wood-modal-card rotate-card">
           <h2>請將螢幕橫放遊玩</h2>
-          <p>《動物機甲守樹屋》專為橫向滿版戰場設計，旋轉裝置即可享受最佳視覺體驗。</p>
+          <p>《萌甲大聯盟》專為橫向滿版戰場設計，旋轉裝置即可享受最佳視覺體驗。</p>
         </div>
       </div>
     </div>
@@ -207,7 +211,7 @@
     <dialog id="dialog-howto" class="wood-dialog wood-dialog-wide" closedby="any" aria-labelledby="howto-title">
       <div class="wood-modal-card">
         <div class="modal-ribbon">
-          <h1 id="howto-title">點玩《動物機甲守樹屋》</h1>
+          <h1 id="howto-title">點玩《萌甲大聯盟》</h1>
         </div>
 
         <div class="howto-body">

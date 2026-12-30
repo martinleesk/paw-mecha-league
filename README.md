@@ -1,8 +1,8 @@
-# 《動物機甲守樹屋》Animal Mecha TD
+# 《萌甲大聯盟》PAW MECHA LEAGUE
 
-手繪 2D 故事書風塔防守城遊戲（對齊設計圖 A–D 及 `Style Guide v1.0`）。
+手繪 2D 故事書風塔防守城遊戲（原名《動物機甲守樹屋》，對齊設計圖 A–D 及 `Style Guide v1.0`）。
 
-- **線上試玩**：https://martinleesk.github.io/animal-mecha-td/
+- **線上試玩**：https://martinleesk.github.io/paw-mecha-league/
 - **規格與風格指引**：Drive `AI-Agents/animal-mecha-td-spec-2026-12-29.md`、`AI-Agents/animal-mecha-td-style-guide-2026-12-29.md`
 
 ## Phase 1 完成內容（核心玩法＋第一章：黃昏森林）

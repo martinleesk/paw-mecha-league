@@ -13,24 +13,37 @@ import {
 import { progressionStore } from '../game/progression';
 
 type NurtureTab = 'pilots' | 'parts' | 'treehouse';
+type PartCategoryFilter = 'all' | PartCategory;
+
+const PART_CATEGORY_TABS: { id: PartCategoryFilter; label: string }[] = [
+  { id: 'all', label: '全部' },
+  { id: 'power', label: '攻擊' },
+  { id: 'speed', label: '射速' },
+  { id: 'frost', label: '冰凍' },
+  { id: 'crit', label: '暴擊' },
+  { id: 'range', label: '射程' },
+  { id: 'armor', label: '破甲' },
+  { id: 'splash', label: '範圍' },
+];
 
 function partIconSvg(cat: PartCategory): string {
-  // Hand-drawn storybook style SVG icons matching Style Guide D (#3E3429 ink + warm palette)
+  // Hand-drawn wood-framed circular emblem icons matching Style Guide D (#3E3429 ink + wood bezel)
+  const frame = `<circle cx="24" cy="24" r="22" fill="#B96423" stroke="#3E3429" stroke-width="2.6"/><circle cx="24" cy="24" r="18" fill="#FFF3DA" stroke="#7B5939" stroke-width="1.6"/>`;
   switch (cat) {
     case 'speed':
-      return `<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="16" fill="#FA9E32" stroke="#3E3429" stroke-width="3"/><circle cx="24" cy="24" r="7" fill="#FCDDAA" stroke="#3E3429" stroke-width="2.5"/><path d="M24 4v6M24 38v6M4 24h6M38 24h6M10 10l4 4M34 34l4 4M38 10l-4 4M14 34l-4 4" stroke="#3E3429" stroke-width="3.2" stroke-linecap="round"/></svg>`;
+      return `<svg viewBox="0 0 48 48" aria-hidden="true">${frame}<circle cx="24" cy="24" r="11" fill="#FA9E32" stroke="#3E3429" stroke-width="2.4"/><circle cx="24" cy="24" r="4.5" fill="#FCDDAA" stroke="#3E3429" stroke-width="2"/><path d="M24 9v4M24 35v4M9 24h4M35 24h4M13.5 13.5l3 3M31.5 31.5l3 3M34.5 13.5l-3 3M16.5 31.5l-3 3" stroke="#3E3429" stroke-width="2.6" stroke-linecap="round"/></svg>`;
     case 'frost':
-      return `<svg viewBox="0 0 48 48" aria-hidden="true"><polygon points="24,5 36,16 32,39 24,44 16,39 12,16" fill="#8CCEEA" stroke="#3E3429" stroke-width="3" stroke-linejoin="round"/><polygon points="24,10 31,18 28,34 24,38 20,34 17,18" fill="#D4F2FF" opacity="0.8"/></svg>`;
+      return `<svg viewBox="0 0 48 48" aria-hidden="true">${frame}<polygon points="24,10 33,19 30,34 24,38 18,34 15,19" fill="#8CCEEA" stroke="#3E3429" stroke-width="2.4" stroke-linejoin="round"/><polygon points="24,14 29,20 27,31 24,34 21,31 19,20" fill="#E0F7FF"/></svg>`;
     case 'crit':
-      return `<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="17" fill="#C8713A" stroke="#3E3429" stroke-width="3"/><circle cx="24" cy="24" r="11" fill="#F24A2C" stroke="#3E3429" stroke-width="2.5"/><circle cx="24" cy="24" r="4.5" fill="#FFF3C4"/><path d="M24 4v8M24 36v8M4 24h8M36 24h8" stroke="#3E3429" stroke-width="2.5" stroke-linecap="round"/></svg>`;
+      return `<svg viewBox="0 0 48 48" aria-hidden="true">${frame}<circle cx="24" cy="24" r="12" fill="#F24A2C" stroke="#3E3429" stroke-width="2.4"/><circle cx="24" cy="24" r="7" fill="#FFD046" stroke="#3E3429" stroke-width="2"/><circle cx="24" cy="24" r="2.8" fill="#3E3429"/><path d="M24 9v5M24 34v5M9 24h5M34 24h5" stroke="#3E3429" stroke-width="2.2" stroke-linecap="round"/></svg>`;
     case 'power':
-      return `<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="10" y="15" width="28" height="18" rx="7" fill="#B96423" stroke="#3E3429" stroke-width="3"/><rect x="30" y="12" width="11" height="24" rx="4" fill="#FFD046" stroke="#3E3429" stroke-width="3"/><circle cx="19" cy="24" r="4" fill="#FCDDAA" stroke="#3E3429" stroke-width="2"/></svg>`;
+      return `<svg viewBox="0 0 48 48" aria-hidden="true">${frame}<rect x="12" y="18" width="18" height="12" rx="5" fill="#B96423" stroke="#3E3429" stroke-width="2.4"/><rect x="27" y="15" width="9" height="18" rx="3.5" fill="#FFD046" stroke="#3E3429" stroke-width="2.4"/><circle cx="19" cy="24" r="3" fill="#FCDDAA" stroke="#3E3429" stroke-width="1.8"/></svg>`;
     case 'range':
-      return `<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="16" fill="#FCDDAA" stroke="#3E3429" stroke-width="3"/><circle cx="24" cy="24" r="9" fill="#8AAB37" stroke="#3E3429" stroke-width="2.5"/><circle cx="24" cy="24" r="3.5" fill="#3E3429"/><path d="M24 4v7M24 37v7M4 24h7M37 24h7" stroke="#3E3429" stroke-width="2.8" stroke-linecap="round"/></svg>`;
+      return `<svg viewBox="0 0 48 48" aria-hidden="true">${frame}<circle cx="24" cy="24" r="11" fill="#8AAB37" stroke="#3E3429" stroke-width="2.4"/><circle cx="24" cy="24" r="5.5" fill="#FFF3DA" stroke="#3E3429" stroke-width="2"/><circle cx="24" cy="24" r="2.2" fill="#3E3429"/><path d="M24 10v4M24 34v4M10 24h4M34 24h4" stroke="#3E3429" stroke-width="2.2" stroke-linecap="round"/></svg>`;
     case 'armor':
-      return `<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 6L39 12v12c0 10-7 16-15 19C16 40 9 34 9 24V12z" fill="#C8713A" stroke="#3E3429" stroke-width="3" stroke-linejoin="round"/><path d="M24 14v20M16 24h16" stroke="#FFD046" stroke-width="4" stroke-linecap="round"/></svg>`;
+      return `<svg viewBox="0 0 48 48" aria-hidden="true">${frame}<path d="M24 11L35 15.5v8.5c0 7-4.8 11.2-11 13.5C17.8 35.2 13 31 13 24v-8.5z" fill="#C8713A" stroke="#3E3429" stroke-width="2.4" stroke-linejoin="round"/><path d="M24 17v14M18 24h12" stroke="#FFD046" stroke-width="3.2" stroke-linecap="round"/></svg>`;
     case 'splash':
-      return `<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 24C24 11 35 7 41 11C41 21 35 28 24 24Z" fill="#91D22F" stroke="#3E3429" stroke-width="2.6" stroke-linejoin="round"/><path d="M24 24C12 21 7 10 13 6C23 7 29 14 24 24Z" fill="#8AAB37" stroke="#3E3429" stroke-width="2.6" stroke-linejoin="round"/><path d="M24 24C30 35 24 43 16 42C12 34 15 26 24 24Z" fill="#E8AC6A" stroke="#3E3429" stroke-width="2.6" stroke-linejoin="round"/><circle cx="24" cy="24" r="4.5" fill="#FCDDAA" stroke="#3E3429" stroke-width="2.2"/></svg>`;
+      return `<svg viewBox="0 0 48 48" aria-hidden="true">${frame}<path d="M24 24C24 14 32 11 36 14C36 22 32 27 24 24Z" fill="#91D22F" stroke="#3E3429" stroke-width="2.2" stroke-linejoin="round"/><path d="M24 24C15 22 11 14 16 11C23 12 28 17 24 24Z" fill="#8AAB37" stroke="#3E3429" stroke-width="2.2" stroke-linejoin="round"/><path d="M24 24C28 32 24 38 18 37C15 31 17 25 24 24Z" fill="#E8AC6A" stroke="#3E3429" stroke-width="2.2" stroke-linejoin="round"/><circle cx="24" cy="24" r="3.4" fill="#FCDDAA" stroke="#3E3429" stroke-width="2"/></svg>`;
   }
 }
 
@@ -44,6 +57,7 @@ export class NurtureHubController {
   private previewEvoStage: 1 | 2 | 3 = 1;
   private selectedPartsTower: TowerType = 'hamster';
   private selectedSlot: 0 | 1 = 0;
+  private partCategoryFilter: PartCategoryFilter = 'all';
   private previewTreehouseLv: 1 | 2 | 3 = 1;
   private toastMessage = '';
   private toastTimer: number | null = null;
@@ -186,7 +200,10 @@ export class NurtureHubController {
     return `
       <div class="nurture-pilots-layout">
         <aside class="wood-panel-box pilot-roster">
-          <h2 class="section-heading">四位動物機師</h2>
+          <div class="roster-header-row">
+            <h2 class="section-heading">機師名單</h2>
+            <span class="roster-count-pill tabular">共 ${TOWER_ORDER.length} 位</span>
+          </div>
           <div class="pilot-roster-list">${rosterHtml}</div>
         </aside>
 
@@ -194,8 +211,14 @@ export class NurtureHubController {
           <div class="pilot-detail-top">
             <div class="pilot-stage-showcase">
               <div class="showcase-sprites">
-                <img src="${cfg.pilotPath}" alt="${cfg.pilotName}" class="showcase-pilot-img" />
-                <img src="${cfg.spritePaths[this.previewEvoStage - 1]}" alt="${cfg.name} ${previewInfo.label}" class="showcase-mecha-img" />
+                <div class="showcase-slot">
+                  <img src="${cfg.pilotPath}" alt="${cfg.pilotName}" class="showcase-pilot-img" />
+                  <span class="showcase-tag">機師本體</span>
+                </div>
+                <div class="showcase-slot">
+                  <img src="${cfg.spritePaths[this.previewEvoStage - 1]}" alt="${cfg.name} ${previewInfo.label}" class="showcase-mecha-img" />
+                  <span class="showcase-tag">${previewInfo.label}</span>
+                </div>
               </div>
               <div class="evo-switcher">${evoButtons}</div>
               <p class="evo-perk-note">${previewInfo.label}：${previewInfo.perkDesc}</p>
@@ -302,36 +325,59 @@ export class NurtureHubController {
       `;
     };
 
-    const inventoryHtml = profile.parts
-      .map((p) => {
-        const def = PART_TEMPLATES[p.templateId];
-        if (!def) return '';
-        const equippedHere = p.equippedTo === this.selectedPartsTower;
-        const equippedOther = p.equippedTo && p.equippedTo !== this.selectedPartsTower;
-        const holderLabel = p.equippedTo ? `已裝於：${TOWERS[p.equippedTo].name}` : '未裝備';
-        return `
-          <div class="part-inv-card rarity-${def.rarity} ${equippedHere ? 'is-equipped' : ''}">
-            <div class="part-inv-icon">${partIconSvg(def.category)}</div>
-            <div class="part-inv-info">
-              <div class="part-inv-head">
-                <strong>${def.name}</strong>
-                <span class="rarity-tag rarity-tag-${def.rarity}">${def.rarityLabel}</span>
-              </div>
-              <div class="part-inv-summary">${def.summary}</div>
-              <div class="part-inv-holder">${holderLabel}</div>
-            </div>
-            <button
-              type="button"
-              class="part-equip-btn"
-              data-equip-part="${p.uid}"
-              ${equippedHere ? 'disabled' : ''}
-            >
-              ${equippedHere ? '已裝上' : equippedOther ? `改裝入槽${this.selectedSlot + 1}` : `裝入槽${this.selectedSlot + 1}`}
-            </button>
-          </div>
-        `;
-      })
-      .join('');
+    // Category filter tabs with counts (Lee revision #5)
+    const catTabsHtml = PART_CATEGORY_TABS.map((cat) => {
+      const cnt =
+        cat.id === 'all'
+          ? profile.parts.length
+          : profile.parts.filter((p) => PART_TEMPLATES[p.templateId]?.category === cat.id).length;
+      return `
+        <button type="button" class="part-cat-pill ${this.partCategoryFilter === cat.id ? 'is-active' : ''}" data-part-cat="${cat.id}">
+          ${cat.label} <span class="tabular">(${cnt})</span>
+        </button>
+      `;
+    }).join('');
+
+    const filteredParts =
+      this.partCategoryFilter === 'all'
+        ? profile.parts
+        : profile.parts.filter((p) => PART_TEMPLATES[p.templateId]?.category === this.partCategoryFilter);
+
+    const inventoryHtml =
+      filteredParts.length === 0
+        ? `<div class="parts-empty-note">此分類暫時未有零件，可點擊右上方「鍛造新零件」打造或切換「全部」檢視。</div>`
+        : filteredParts
+            .map((p) => {
+              const def = PART_TEMPLATES[p.templateId];
+              if (!def) return '';
+              const catLabel = PART_CATEGORY_TABS.find((c) => c.id === def.category)?.label ?? def.category;
+              const equippedHere = p.equippedTo === this.selectedPartsTower;
+              const equippedOther = p.equippedTo && p.equippedTo !== this.selectedPartsTower;
+              const holderLabel = p.equippedTo ? `已裝於：${TOWERS[p.equippedTo].name}` : '未裝備';
+              return `
+                <div class="part-inv-card rarity-${def.rarity} ${equippedHere ? 'is-equipped' : ''}">
+                  <div class="part-inv-icon">${partIconSvg(def.category)}</div>
+                  <div class="part-inv-info">
+                    <div class="part-inv-head">
+                      <strong>${def.name}</strong>
+                      <span class="cat-badge">${catLabel}</span>
+                      <span class="rarity-tag rarity-tag-${def.rarity}">${def.rarityLabel}</span>
+                    </div>
+                    <div class="part-inv-summary">${def.summary}</div>
+                    <div class="part-inv-holder">${holderLabel}</div>
+                  </div>
+                  <button
+                    type="button"
+                    class="part-equip-btn"
+                    data-equip-part="${p.uid}"
+                    ${equippedHere ? 'disabled' : ''}
+                  >
+                    ${equippedHere ? '已裝上' : equippedOther ? `改裝入槽${this.selectedSlot + 1}` : `裝入槽${this.selectedSlot + 1}`}
+                  </button>
+                </div>
+              `;
+            })
+            .join('');
 
     return `
       <div class="nurture-parts-layout">
@@ -341,9 +387,9 @@ export class NurtureHubController {
           <section class="wood-panel-box parts-loadout-panel">
             <div class="loadout-header">
               <img src="${cfg.spritePaths[progressionStore.getProfile().pilots[this.selectedPartsTower].evolutionStage - 1]}" alt="${cfg.name}" class="loadout-mecha-thumb" />
-              <div>
+              <div class="loadout-title-wrap">
                 <h2>${cfg.name}・零件插槽</h2>
-                <p class="loadout-sub">先選插槽 1 或 2，再從右側倉庫一鍵裝配（即時生效於實戰）</p>
+                <p class="loadout-sub">先選插槽 1 或 2，再從右側按分類挑選裝配（即時生效）</p>
               </div>
             </div>
 
@@ -379,6 +425,7 @@ export class NurtureHubController {
                 鍛造新零件（${CRAFT_PART_COST.gems}寶石＋${CRAFT_PART_COST.gears}齒輪）
               </button>
             </div>
+            <div class="part-category-bar" role="tablist" aria-label="零件分類">${catTabsHtml}</div>
             <div class="parts-inventory-list">${inventoryHtml}</div>
           </section>
         </div>
@@ -537,6 +584,14 @@ export class NurtureHubController {
       });
     });
 
+    this.root.querySelectorAll<HTMLButtonElement>('[data-part-cat]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        soundEngine.playWoodTap();
+        this.partCategoryFilter = btn.dataset.partCat as PartCategoryFilter;
+        this.render();
+      });
+    });
+
     this.root.querySelectorAll<HTMLElement>('[data-select-slot]').forEach((card) => {
       card.addEventListener('click', () => {
         soundEngine.playWoodTap();
@@ -563,7 +618,6 @@ export class NurtureHubController {
           soundEngine.playBuild();
           const part = progressionStore.getProfile().parts.find((p) => p.uid === uid);
           const pname = part ? PART_TEMPLATES[part.templateId]?.name : '零件';
-          // Auto-advance slot if slot 1 is free
           const [, s1] = progressionStore.getEquippedParts(this.selectedPartsTower);
           if (this.selectedSlot === 0 && !s1) this.selectedSlot = 1;
           this.showToast(`已為 ${TOWERS[this.selectedPartsTower].name} 裝備「${pname}」`);
