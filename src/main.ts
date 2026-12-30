@@ -5,6 +5,7 @@ import { TOWERS, TOWER_ORDER } from './data/gameData';
 import { GameEngine } from './game/engine';
 import { progressionStore } from './game/progression';
 import type { GameSnapshot } from './game/types';
+import { analytics } from './services/analytics';
 import { cloudSave, type CloudAuthSnapshot } from './services/firebaseCloudSave';
 import { NurtureHubController } from './ui/nurtureHub';
 
@@ -303,6 +304,10 @@ async function bootstrap(): Promise<void> {
     outKills.textContent = `${snap.enemiesDefeated}`;
     outDmg.textContent = snap.totalDamageDealt.toLocaleString();
 
+    if (won) {
+      analytics.recordStageClear(1, stars);
+    }
+
     if (!dialogOutcome.open) {
       dialogOutcome.showModal();
     }
@@ -318,6 +323,10 @@ async function bootstrap(): Promise<void> {
       engine.togglePause(true);
     }
     syncAudioToggles();
+    const statsEl = document.getElementById('stats-summary-text');
+    if (statsEl) {
+      statsEl.textContent = analytics.getSummary();
+    }
     dialogSettings.showModal();
   }
 
@@ -336,6 +345,7 @@ async function bootstrap(): Promise<void> {
     soundEngine.unlock();
     soundEngine.playBuild();
     nurtureHub.close();
+    analytics.recordGameStart();
     engine.startChapter1();
   });
 
