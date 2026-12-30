@@ -171,6 +171,118 @@ body {
     inset 0 1.5px 0 rgba(255, 224, 172, 0.45);
 }
 
+.title-account-pill {
+  position: absolute;
+  top: 14px;
+  right: 16px;
+  z-index: 22;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 3px solid var(--wood-mid);
+  outline: 2px solid var(--ink-bark);
+  background: linear-gradient(180deg, var(--panel-cream-light) 0%, var(--panel-cream) 100%);
+  color: var(--ink-bark);
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 4px 10px rgba(20, 12, 6, 0.45);
+  transition: transform 0.12s ease, filter 0.12s ease;
+}
+
+.title-account-pill:hover {
+  transform: translateY(-2px);
+  filter: brightness(1.05);
+}
+
+.account-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #b98952;
+  border: 1.5px solid var(--ink-bark);
+  flex-shrink: 0;
+}
+
+.account-dot.is-online {
+  background: #8fd12d;
+}
+
+.account-dot.is-syncing {
+  background: #fa9e32;
+}
+
+.account-dot.is-error {
+  background: #f24a2c;
+}
+
+.cloud-account-box {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  background: #fff8e8;
+  border: 2px dashed var(--stitch-brown);
+  border-radius: 14px;
+  padding: 11px 14px;
+}
+
+.cloud-account-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.cloud-badge {
+  font-size: 11.5px;
+  font-weight: 800;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: #f5dbb0;
+  border: 1.5px solid var(--stitch-brown);
+  color: #6d3608;
+}
+
+.cloud-badge.is-online {
+  background: #dff2b8;
+  border-color: #5b871e;
+  color: #2f5b0d;
+}
+
+.cloud-error {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 800;
+  color: #b52b18;
+  line-height: 1.4;
+}
+
+.cloud-fallback-link {
+  display: inline-block;
+  font-size: 12.5px;
+  font-weight: 800;
+  color: #8b4917;
+  text-decoration: underline;
+}
+
+.cloud-btn-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 2px;
+}
+
+.cloud-btn-row .wood-cta-sm {
+  flex: 1;
+  min-width: 120px;
+  font-size: 13.5px;
+  padding: 7px 12px;
+}
+
 .title-actions {
   display: flex;
   align-items: center;

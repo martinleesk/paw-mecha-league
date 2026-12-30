@@ -22,6 +22,10 @@
         <div class="title-cover-bg" aria-hidden="true">
           <img src="./assets/maps/game-cover.webp" alt="" class="title-cover-img" />
         </div>
+        <button id="btn-title-account" type="button" class="title-account-pill" aria-label="帳號與雲端存檔">
+          <span class="account-dot" id="title-account-dot"></span>
+          <span id="title-account-label">訪客模式 · 雲端同步</span>
+        </button>
         <div class="title-content">
           <div class="title-banner-wrap">
             <div class="title-plaque-wrap">
@@ -193,6 +197,37 @@
               <span class="setting-sub">柔和故事書木琴配樂</span>
             </div>
             <button id="toggle-bgm" type="button" class="wood-toggle is-on" aria-pressed="true">開啟</button>
+          </div>
+
+          <div class="cloud-account-box" aria-live="polite">
+            <div class="cloud-account-head">
+              <span class="setting-name">帳號與雲端存檔</span>
+              <span id="cloud-status-badge" class="cloud-badge">訪客本機存檔</span>
+            </div>
+            <p id="cloud-account-desc" class="setting-sub">
+              目前免登入即玩，進度自動存於本機；可選 Google 登入跨裝置同步雲端進度（唔會洗走現有訪客進度）。
+            </p>
+            <p id="cloud-error-msg" class="cloud-error hidden" role="alert"></p>
+            <a
+              id="cloud-open-browser-link"
+              class="cloud-fallback-link hidden"
+              href="#"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              喺獨立瀏覽器分頁開啟登入 →
+            </a>
+            <div class="cloud-btn-row">
+              <button id="btn-cloud-signin" type="button" class="wood-cta wood-cta-green wood-cta-sm">
+                Google 登入並雲端同步
+              </button>
+              <button id="btn-cloud-sync" type="button" class="wood-cta wood-cta-orange wood-cta-sm hidden">
+                立即同步
+              </button>
+              <button id="btn-cloud-signout" type="button" class="wood-cta wood-cta-cream wood-cta-sm hidden">
+                登出（返訪客模式）
+              </button>
+            </div>
           </div>
         </div>
 

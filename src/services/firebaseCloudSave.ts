@@ -1,0 +1,431 @@
+import { initializeApp } from 'firebase/app';
+import {
+  GoogleAuthProvider,
+  getAuth,
+  onAuthStateChanged,
+  signInWithPopup,
+  signOut,
+  type User,
+} from 'firebase/auth';
+import {
+  Timestamp,
+  doc,
+  getDoc,
+  getFirestore,
+  serverTimestamp,
+  setDoc,
+} from 'firebase/firestore';
+import firebaseConfig from '../../firebase-applet-config.json';
+import { soundEngine } from '../audio/soundEngine';
+import { progressionStore, type SaveProfile } from '../game/progression';
+
+const app = initializeApp(firebaseConfig);
+export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
+export const auth = getAuth(app);
+
+export enum OperationType {
+  CREATE = 'create',
+  UPDATE = 'update',
+  DELETE = 'delete',
+  LIST = 'list',
+  GET = 'get',
+  WRITE = 'write',
+}
+
+export interface FirestoreErrorInfo {
+  error: string;
+  operationType: OperationType;
+  path: string | null;
+  authInfo: {
+    userId?: string | null;
+    email?: string | null;
+    emailVerified?: boolean | null;
+    isAnonymous?: boolean | null;
+    tenantId?: string | null;
+    providerInfo?: { providerId?: string | null; email?: string | null }[];
+  };
+}
+
+export function handleFirestoreError(
+  error: unknown,
+  operationType: OperationType,
+  path: string | null,
+): never {
+  const u = auth.currentUser;
+  const errInfo: FirestoreErrorInfo = {
+    error: error instanceof Error ? error.message : String(error),
+    operationType,
+    path,
+    authInfo: {
+      userId: u?.uid,
+      email: u?.email,
+      emailVerified: u?.emailVerified,
+      isAnonymous: u?.isAnonymous,
+      tenantId: u?.tenantId,
+      providerInfo:
+        u?.providerData?.map((p) => ({ providerId: p.providerId, email: p.email })) || [],
+    },
+  };
+  console.error('Firestore Error: ', JSON.stringify(errInfo));
+  throw new Error(JSON.stringify(errInfo));
+}
+
+export type CloudSyncStatus = 'guest' | 'signing_in' | 'syncing' | 'synced' | 'error';
+
+export interface CloudAuthSnapshot {
+  status: CloudSyncStatus;
+  user: {
+    uid: string;
+    displayName: string;
+    email: string;
+  } | null;
+  lastSyncedAt: number | null;
+  errorMessage: string | null;
+  openInBrowserUrl: string | null;
+}
+
+interface CloudSaveDocument {
+  ownerId: string;
+  version: number;
+  gems: number;
+  gears: number;
+  treehouseLevel: 1 | 2 | 3;
+  pilots: SaveProfile['pilots'];
+  parts: SaveProfile['parts'];
+  battlesWon: number;
+  bestStarsCh1: number;
+  nextPartSeq: number;
+  sfxEnabled: boolean;
+  bgmEnabled: boolean;
+  updatedAt: number;
+  createdAt: Timestamp;
+  syncedAt: Timestamp;
+}
+
+function clampInt(val: unknown, min: number, max: number, fallback: number): number {
+  const n = typeof val === 'number' && Number.isFinite(val) ? Math.round(val) : fallback;
+  return Math.max(min, Math.min(max, n));
+}
+
+function sanitizePilotEntry(raw: unknown): { level: number; exp: number; evolutionStage: 1 | 2 | 3 } {
+  const r = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
+  return {
+    level: clampInt(r.level, 1, 10, 1),
+    exp: clampInt(r.exp, 0, 100000, 0),
+    evolutionStage: clampInt(r.evolutionStage, 1, 3, 1) as 1 | 2 | 3,
+  };
+}
+
+const VALID_TOWERS = new Set(['hamster', 'penguin', 'redpanda', 'rabbit']);
+
+function sanitizeParts(raw: unknown): SaveProfile['parts'] {
+  if (!Array.isArray(raw)) return [];
+  const out: SaveProfile['parts'] = [];
+  for (const item of raw.slice(0, 100)) {
+    if (!item || typeof item !== 'object') continue;
+    const r = item as Record<string, unknown>;
+    if (typeof r.uid !== 'string' || r.uid.length === 0 || r.uid.length > 64) continue;
+    if (typeof r.templateId !== 'string' || r.templateId.length === 0 || r.templateId.length > 64) continue;
+    const equippedTo =
+      typeof r.equippedTo === 'string' && VALID_TOWERS.has(r.equippedTo)
+        ? (r.equippedTo as SaveProfile['parts'][number]['equippedTo'])
+        : null;
+    const slotIndex =
+      equippedTo !== null && (r.slotIndex === 0 || r.slotIndex === 1) ? (r.slotIndex as 0 | 1) : null;
+    out.push({ uid: r.uid, templateId: r.templateId, equippedTo, slotIndex });
+  }
+  return out;
+}
+
+function profileScore(p: SaveProfile): number {
+  const pilotSum =
+    p.pilots.hamster.level +
+    p.pilots.penguin.level +
+    p.pilots.redpanda.level +
+    p.pilots.rabbit.level +
+    (p.pilots.hamster.evolutionStage +
+      p.pilots.penguin.evolutionStage +
+      p.pilots.redpanda.evolutionStage +
+      p.pilots.rabbit.evolutionStage) *
+      5;
+  return p.battlesWon * 50 + p.bestStarsCh1 * 30 + p.treehouseLevel * 40 + pilotSum * 10 + p.parts.length * 8 + Math.round((p.gems + p.gears) * 0.05);
+}
+
+function mergeLocalAndCloud(local: SaveProfile, cloud: CloudSaveDocument): SaveProfile {
+  const cloudProfile: SaveProfile = {
+    version: 2,
+    gems: clampInt(cloud.gems, 0, 1000000, local.gems),
+    gears: clampInt(cloud.gears, 0, 1000000, local.gears),
+    treehouseLevel: clampInt(cloud.treehouseLevel, 1, 3, local.treehouseLevel) as 1 | 2 | 3,
+    pilots: {
+      hamster: sanitizePilotEntry(cloud.pilots?.hamster),
+      penguin: sanitizePilotEntry(cloud.pilots?.penguin),
+      redpanda: sanitizePilotEntry(cloud.pilots?.redpanda),
+      rabbit: sanitizePilotEntry(cloud.pilots?.rabbit),
+    },
+    parts: sanitizeParts(cloud.parts),
+    battlesWon: clampInt(cloud.battlesWon, 0, 100000, local.battlesWon),
+    bestStarsCh1: clampInt(cloud.bestStarsCh1, 0, 3, local.bestStarsCh1),
+    nextPartSeq: clampInt(cloud.nextPartSeq, 1, 1000000, local.nextPartSeq),
+    updatedAt: clampInt(cloud.updatedAt, 1, Number.MAX_SAFE_INTEGER, Date.now()),
+  };
+
+  const localScore = profileScore(local);
+  const cloudScore = profileScore(cloudProfile);
+  const localTs = local.updatedAt ?? 0;
+  const cloudTs = cloudProfile.updatedAt ?? 0;
+
+  // Prefer higher progression first so guest progress is never wiped; break ties by newer updatedAt
+  const base =
+    localScore > cloudScore
+      ? local
+      : cloudScore > localScore
+        ? cloudProfile
+        : localTs >= cloudTs
+          ? local
+          : cloudProfile;
+
+  return {
+    ...base,
+    bestStarsCh1: Math.max(local.bestStarsCh1, cloudProfile.bestStarsCh1),
+    battlesWon: Math.max(local.battlesWon, cloudProfile.battlesWon),
+    updatedAt: Math.max(localTs, cloudTs, Date.now()),
+  };
+}
+
+class CloudSaveController {
+  private currentUser: User | null = null;
+  private existingCreatedAt: Timestamp | null = null;
+  private status: CloudSyncStatus = 'guest';
+  private lastSyncedAt: number | null = null;
+  private errorMessage: string | null = null;
+  private openInBrowserUrl: string | null = null;
+  private syncTimer: number | null = null;
+  private listeners = new Set<(snap: CloudAuthSnapshot) => void>();
+
+  public init(): void {
+    // Subscribe to local progression changes for debounced cloud auto-sync when signed in
+    progressionStore.subscribeLocalMutations(() => {
+      if (this.currentUser) {
+        this.scheduleSync();
+      }
+    });
+
+    onAuthStateChanged(auth, (user) => {
+      this.currentUser = user;
+      this.existingCreatedAt = null;
+      if (!user) {
+        this.status = 'guest';
+        this.errorMessage = null;
+        this.emit();
+        return;
+      }
+      this.openInBrowserUrl = null;
+      void this.reconcileWithCloud(user);
+    });
+  }
+
+  public subscribe(listener: (snap: CloudAuthSnapshot) => void): () => void {
+    this.listeners.add(listener);
+    listener(this.getSnapshot());
+    return () => this.listeners.delete(listener);
+  }
+
+  public getSnapshot(): CloudAuthSnapshot {
+    return {
+      status: this.status,
+      user: this.currentUser
+        ? {
+            uid: this.currentUser.uid,
+            displayName: this.currentUser.displayName || '萌甲指揮官',
+            email: this.currentUser.email || '',
+          }
+        : null,
+      lastSyncedAt: this.lastSyncedAt,
+      errorMessage: this.errorMessage,
+      openInBrowserUrl: this.openInBrowserUrl,
+    };
+  }
+
+  private emit(): void {
+    const snap = this.getSnapshot();
+    this.listeners.forEach((fn) => fn(snap));
+  }
+
+  public async signInWithGoogle(): Promise<void> {
+    const standaloneUrl = new URL(window.location.href);
+    if (standaloneUrl.hostname === '127.0.0.1') {
+      standaloneUrl.hostname = 'localhost';
+      window.location.replace(standaloneUrl.toString());
+      return;
+    }
+
+    if (window.self !== window.top) {
+      this.openInBrowserUrl = standaloneUrl.toString();
+      this.errorMessage = '嵌入式預覽視窗無法彈出 Google 登入，請點擊下方連結於新瀏覽器分頁登入。';
+      this.status = 'error';
+      this.emit();
+      return;
+    }
+
+    this.status = 'signing_in';
+    this.errorMessage = null;
+    this.openInBrowserUrl = null;
+    this.emit();
+
+    try {
+      await signInWithPopup(auth, new GoogleAuthProvider());
+    } catch (err: unknown) {
+      const code = (err as { code?: string })?.code ?? '';
+      if (
+        code === 'auth/popup-blocked' ||
+        code === 'auth/popup-closed-by-user' ||
+        code === 'auth/cancelled-popup-request' ||
+        code === 'auth/unauthorized-domain'
+      ) {
+        this.openInBrowserUrl = standaloneUrl.toString();
+        this.errorMessage =
+          code === 'auth/unauthorized-domain'
+            ? '授權網域尚未生效（最多需約 60 秒）或請於正式網址開啟登入。'
+            : '瀏覽器封鎖或關閉咗 Google 登入彈窗，請再試或點擊下方於新分頁開啟登入。';
+      } else {
+        this.errorMessage = 'Google 登入暫時未能完成，本機訪客存檔仍然安全保留。';
+      }
+      this.status = this.currentUser ? 'synced' : 'error';
+      this.emit();
+    }
+  }
+
+  public async signOutToGuest(): Promise<void> {
+    if (this.syncTimer !== null) {
+      window.clearTimeout(this.syncTimer);
+      this.syncTimer = null;
+    }
+    try {
+      await signOut(auth);
+    } catch {
+      // Fall back to guest cleanly
+    }
+    this.currentUser = null;
+    this.existingCreatedAt = null;
+    this.status = 'guest';
+    this.errorMessage = null;
+    this.emit();
+  }
+
+  public scheduleSync(): void {
+    if (!this.currentUser) return;
+    if (this.syncTimer !== null) window.clearTimeout(this.syncTimer);
+    this.syncTimer = window.setTimeout(() => {
+      this.syncTimer = null;
+      void this.syncNow();
+    }, 800);
+  }
+
+  public async syncNow(): Promise<void> {
+    const user = this.currentUser;
+    if (!user) return;
+    const path = `playerSaves/${user.uid}`;
+    this.status = 'syncing';
+    this.errorMessage = null;
+    this.emit();
+
+    const ref = doc(db, 'playerSaves', user.uid);
+    try {
+      // Guard against offline/race startup: check if doc already exists so immutable createdAt is preserved
+      if (!this.existingCreatedAt) {
+        const preCheck = await getDoc(ref);
+        if (preCheck.exists()) {
+          const existing = preCheck.data()?.createdAt;
+          if (existing instanceof Timestamp) {
+            this.existingCreatedAt = existing;
+          }
+        }
+      }
+
+      const p = progressionStore.getProfile();
+      const payload = {
+        ownerId: user.uid,
+        version: 2,
+        gems: clampInt(p.gems, 0, 1000000, 165),
+        gears: clampInt(p.gears, 0, 1000000, 150),
+        treehouseLevel: clampInt(p.treehouseLevel, 1, 3, 1),
+        pilots: {
+          hamster: sanitizePilotEntry(p.pilots.hamster),
+          penguin: sanitizePilotEntry(p.pilots.penguin),
+          redpanda: sanitizePilotEntry(p.pilots.redpanda),
+          rabbit: sanitizePilotEntry(p.pilots.rabbit),
+        },
+        parts: sanitizeParts(p.parts),
+        battlesWon: clampInt(p.battlesWon, 0, 100000, 0),
+        bestStarsCh1: clampInt(p.bestStarsCh1, 0, 3, 0),
+        nextPartSeq: clampInt(p.nextPartSeq, 1, 1000000, 5),
+        sfxEnabled: Boolean(soundEngine.sfxEnabled),
+        bgmEnabled: Boolean(soundEngine.bgmEnabled),
+        updatedAt: clampInt(p.updatedAt ?? Date.now(), 1, Number.MAX_SAFE_INTEGER, Date.now()),
+        createdAt: this.existingCreatedAt ?? serverTimestamp(),
+        syncedAt: serverTimestamp(),
+      };
+
+      await setDoc(ref, payload);
+      if (!this.existingCreatedAt) {
+        const check = await getDoc(ref);
+        const created = check.data()?.createdAt;
+        if (created instanceof Timestamp) {
+          this.existingCreatedAt = created;
+        }
+      }
+      this.status = 'synced';
+      this.lastSyncedAt = Date.now();
+      this.emit();
+    } catch (err) {
+      this.status = 'error';
+      this.errorMessage = '雲端同步失敗，進度已安全保留於本機。';
+      this.emit();
+      try {
+        handleFirestoreError(err, this.existingCreatedAt ? OperationType.UPDATE : OperationType.CREATE, path);
+      } catch {
+        // Structured JSON logged by handleFirestoreError
+      }
+    }
+  }
+
+  private async reconcileWithCloud(user: User): Promise<void> {
+    const path = `playerSaves/${user.uid}`;
+    this.status = 'syncing';
+    this.errorMessage = null;
+    this.emit();
+
+    try {
+      const ref = doc(db, 'playerSaves', user.uid);
+      const snap = await getDoc(ref);
+      const local = progressionStore.getProfile();
+
+      if (snap.exists()) {
+        const cloud = snap.data() as CloudSaveDocument;
+        if (cloud.createdAt instanceof Timestamp) {
+          this.existingCreatedAt = cloud.createdAt;
+        }
+        const merged = mergeLocalAndCloud(local, cloud);
+        progressionStore.replaceProfileFromCloud(merged);
+        if (typeof cloud.sfxEnabled === 'boolean') soundEngine.setSfx(cloud.sfxEnabled);
+        if (typeof cloud.bgmEnabled === 'boolean') soundEngine.setBgm(cloud.bgmEnabled);
+      }
+      await this.syncNow();
+    } catch (err) {
+      this.status = 'error';
+      const msg = err instanceof Error ? err.message : String(err);
+      this.errorMessage = msg.includes('the client is offline')
+        ? '目前離線，已繼續使用本機存檔，連線後自動同步。'
+        : '讀取雲端存檔失敗，本機進度不受影響。';
+      this.emit();
+      try {
+        handleFirestoreError(err, OperationType.GET, path);
+      } catch {
+        // Structured JSON logged by handleFirestoreError
+      }
+    }
+  }
+}
+
+export const cloudSave = new CloudSaveController();

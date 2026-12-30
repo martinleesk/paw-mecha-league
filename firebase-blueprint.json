@@ -1,0 +1,95 @@
+{
+  "entities": {
+    "PlayerSave": {
+      "title": "Paw Mecha League Player Save",
+      "description": "Per-user cloud progression save (resources, pilots, equipment parts, treehouse level, and audio settings). Zero PII stored.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the owning player",
+          "maxLength": 128
+        },
+        "version": {
+          "type": "number",
+          "description": "Save schema version (currently 2)"
+        },
+        "gems": {
+          "type": "number",
+          "description": "Acorn gems currency balance"
+        },
+        "gears": {
+          "type": "number",
+          "description": "Clockwork gears material balance"
+        },
+        "treehouseLevel": {
+          "type": "number",
+          "description": "Treehouse base upgrade level (1..3)"
+        },
+        "pilots": {
+          "type": "object",
+          "description": "Map of pilot IDs (hamster, penguin, redpanda, rabbit) to level, exp, and evolutionStage"
+        },
+        "parts": {
+          "type": "array",
+          "description": "Owned mecha equipment parts list (max 100 items)"
+        },
+        "battlesWon": {
+          "type": "number",
+          "description": "Total battles won"
+        },
+        "bestStarsCh1": {
+          "type": "number",
+          "description": "Best star rating on Chapter 1 (0..3)"
+        },
+        "nextPartSeq": {
+          "type": "number",
+          "description": "Monotonic counter for newly crafted/dropped part UIDs"
+        },
+        "sfxEnabled": {
+          "type": "boolean",
+          "description": "Combat and UI SFX toggle"
+        },
+        "bgmEnabled": {
+          "type": "boolean",
+          "description": "Forest BGM toggle"
+        },
+        "updatedAt": {
+          "type": "number",
+          "description": "Client epoch ms timestamp of last progression update for smart merge"
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Firestore server timestamp on document creation"
+        },
+        "syncedAt": {
+          "type": "string",
+          "description": "Firestore server timestamp on latest cloud sync"
+        }
+      },
+      "required": [
+        "ownerId",
+        "version",
+        "gems",
+        "gears",
+        "treehouseLevel",
+        "pilots",
+        "parts",
+        "battlesWon",
+        "bestStarsCh1",
+        "nextPartSeq",
+        "sfxEnabled",
+        "bgmEnabled",
+        "updatedAt",
+        "createdAt",
+        "syncedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/playerSaves/{userId}": {
+      "schema": "PlayerSave",
+      "description": "Owner-only cloud save document keyed by Firebase Auth UID"
+    }
+  }
+}

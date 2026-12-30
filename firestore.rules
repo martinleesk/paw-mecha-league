@@ -1,0 +1,109 @@
+rules_version = '2';
+
+// Assumed Data Model:
+//   Collection /playerSaves/{userId} (ID: Firebase Auth UID) ->
+//     ownerId: string (required, immutable, == request.auth.uid, size <= 128)
+//     version: int (required, == 2)
+//     gems: int (required, 0..1000000)
+//     gears: int (required, 0..1000000)
+//     treehouseLevel: int (required, 1..3)
+//     pilots: map (required, size 1..20, keys in allowed pilot set, each entry has level/exp/evolutionStage)
+//     parts: list (required, size 0..100)
+//     battlesWon: int (required, 0..100000)
+//     bestStarsCh1: int (required, 0..3)
+//     nextPartSeq: int (required, 1..1000000)
+//     sfxEnabled: bool (required)
+//     bgmEnabled: bool (required)
+//     updatedAt: int (required, > 0)
+//     createdAt: timestamp (required, immutable on update)
+//     syncedAt: timestamp (required)
+//
+// Access Matrix:
+//   Collection /playerSaves/{userId}:
+//     get: owner only (request.auth.uid == userId)
+//     list: denied (players only read their own single save doc by UID)
+//     create: owner only (request.auth.uid == userId && ownerId == userId && isValidPlayerSave)
+//     update: owner only (request.auth.uid == userId && immutable ownerId/createdAt && isValidPlayerSave)
+//     delete: owner only (request.auth.uid == userId)
+//   All other paths: denied by default.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    function isValidPilotEntry(entry) {
+      return entry is map
+        && entry.keys().hasAll(['level', 'exp', 'evolutionStage'])
+        && entry.keys().hasOnly(['level', 'exp', 'evolutionStage'])
+        && entry.level is int && entry.level >= 1 && entry.level <= 10
+        && entry.exp is int && entry.exp >= 0 && entry.exp <= 100000
+        && entry.evolutionStage is int && entry.evolutionStage >= 1 && entry.evolutionStage <= 3;
+    }
+
+    function isValidPilotsMap(pilots) {
+      return pilots is map
+        && pilots.keys().hasAll(['hamster', 'penguin', 'redpanda', 'rabbit'])
+        && pilots.keys().hasOnly(['hamster', 'penguin', 'redpanda', 'rabbit'])
+        && isValidPilotEntry(pilots.hamster)
+        && isValidPilotEntry(pilots.penguin)
+        && isValidPilotEntry(pilots.redpanda)
+        && isValidPilotEntry(pilots.rabbit);
+    }
+
+    function isValidPlayerSave(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'version', 'gems', 'gears', 'treehouseLevel',
+          'pilots', 'parts', 'battlesWon', 'bestStarsCh1', 'nextPartSeq',
+          'sfxEnabled', 'bgmEnabled', 'updatedAt', 'createdAt', 'syncedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'version', 'gems', 'gears', 'treehouseLevel',
+          'pilots', 'parts', 'battlesWon', 'bestStarsCh1', 'nextPartSeq',
+          'sfxEnabled', 'bgmEnabled', 'updatedAt', 'createdAt', 'syncedAt'
+        ])
+        && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128 && data.ownerId == userId
+        && data.version is int && data.version == 2
+        && data.gems is int && data.gems >= 0 && data.gems <= 1000000
+        && data.gears is int && data.gears >= 0 && data.gears <= 1000000
+        && data.treehouseLevel is int && data.treehouseLevel >= 1 && data.treehouseLevel <= 3
+        && isValidPilotsMap(data.pilots)
+        && data.parts is list && data.parts.size() <= 100
+        && data.battlesWon is int && data.battlesWon >= 0 && data.battlesWon <= 100000
+        && data.bestStarsCh1 is int && data.bestStarsCh1 >= 0 && data.bestStarsCh1 <= 3
+        && data.nextPartSeq is int && data.nextPartSeq >= 1 && data.nextPartSeq <= 1000000
+        && data.sfxEnabled is bool
+        && data.bgmEnabled is bool
+        && data.updatedAt is int && data.updatedAt > 0
+        && data.createdAt is timestamp
+        && data.syncedAt is timestamp;
+    }
+
+    match /playerSaves/{userId} {
+      allow get: if isOwner(userId);
+      allow list: if false;
+      allow create: if isOwner(userId)
+        && isValidPlayerSave(request.resource.data, userId)
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.syncedAt == request.time;
+      allow update: if isOwner(userId)
+        && areImmutableFieldsUnchanged(['ownerId', 'createdAt'])
+        && isValidPlayerSave(request.resource.data, userId)
+        && request.resource.data.syncedAt == request.time;
+      allow delete: if isOwner(userId);
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

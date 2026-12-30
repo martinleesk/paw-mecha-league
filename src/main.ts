@@ -5,6 +5,7 @@ import { TOWERS, TOWER_ORDER } from './data/gameData';
 import { GameEngine } from './game/engine';
 import { progressionStore } from './game/progression';
 import type { GameSnapshot } from './game/types';
+import { cloudSave, type CloudAuthSnapshot } from './services/firebaseCloudSave';
 import { NurtureHubController } from './ui/nurtureHub';
 
 function $(id: string): HTMLElement {
@@ -329,6 +330,84 @@ async function bootstrap(): Promise<void> {
     dialogHowto.showModal();
   });
 
+  const btnTitleAccount = $('btn-title-account') as HTMLButtonElement;
+  const titleAccountDot = $('title-account-dot');
+  const titleAccountLabel = $('title-account-label');
+  const cloudStatusBadge = $('cloud-status-badge');
+  const cloudAccountDesc = $('cloud-account-desc');
+  const cloudErrorMsg = $('cloud-error-msg');
+  const cloudOpenBrowserLink = $('cloud-open-browser-link') as HTMLAnchorElement;
+  const btnCloudSignIn = $('btn-cloud-signin') as HTMLButtonElement;
+  const btnCloudSync = $('btn-cloud-sync') as HTMLButtonElement;
+  const btnCloudSignOut = $('btn-cloud-signout') as HTMLButtonElement;
+
+  function renderCloudAccount(snap: CloudAuthSnapshot): void {
+    const signedIn = Boolean(snap.user);
+    titleAccountDot.classList.toggle('is-online', signedIn && snap.status === 'synced');
+    titleAccountDot.classList.toggle('is-syncing', snap.status === 'syncing' || snap.status === 'signing_in');
+    titleAccountDot.classList.toggle('is-error', snap.status === 'error');
+
+    if (signedIn && snap.user) {
+      const shortName = snap.user.displayName.slice(0, 12);
+      titleAccountLabel.textContent =
+        snap.status === 'syncing' ? `${shortName} · 同步中...` : `${shortName} · 雲端已同步`;
+      cloudStatusBadge.textContent =
+        snap.status === 'syncing' ? '雲端同步中...' : 'Google 雲端已連線';
+      cloudStatusBadge.classList.add('is-online');
+      const syncTime = snap.lastSyncedAt
+        ? new Date(snap.lastSyncedAt).toLocaleTimeString('zh-HK', { hour: '2-digit', minute: '2-digit' })
+        : '剛剛';
+      cloudAccountDesc.textContent = `已登入 ${snap.user.displayName}${snap.user.email ? `（${snap.user.email}）` : ''} · 上次同步 ${syncTime}。養成、寶石與關卡星級會自動備份。`;
+      btnCloudSignIn.classList.add('hidden');
+      btnCloudSync.classList.remove('hidden');
+      btnCloudSignOut.classList.remove('hidden');
+      btnCloudSync.disabled = snap.status === 'syncing';
+    } else {
+      titleAccountLabel.textContent =
+        snap.status === 'signing_in' ? 'Google 登入中...' : '訪客模式 · 雲端同步';
+      cloudStatusBadge.textContent =
+        snap.status === 'signing_in' ? '等待 Google 登入...' : '訪客本機存檔';
+      cloudStatusBadge.classList.remove('is-online');
+      cloudAccountDesc.textContent =
+        '目前免登入即玩，進度自動存於本機；可選 Google 登入跨裝置同步雲端進度（唔會洗走現有訪客進度）。';
+      btnCloudSignIn.classList.remove('hidden');
+      btnCloudSignIn.disabled = snap.status === 'signing_in';
+      btnCloudSync.classList.add('hidden');
+      btnCloudSignOut.classList.add('hidden');
+    }
+
+    if (snap.errorMessage) {
+      cloudErrorMsg.textContent = snap.errorMessage;
+      cloudErrorMsg.classList.remove('hidden');
+    } else {
+      cloudErrorMsg.classList.add('hidden');
+    }
+
+    if (snap.openInBrowserUrl) {
+      cloudOpenBrowserLink.href = snap.openInBrowserUrl;
+      cloudOpenBrowserLink.classList.remove('hidden');
+    } else {
+      cloudOpenBrowserLink.classList.add('hidden');
+    }
+  }
+
+  cloudSave.subscribe((snap) => renderCloudAccount(snap));
+  cloudSave.init();
+
+  btnTitleAccount.addEventListener('click', openSettingsModal);
+  btnCloudSignIn.addEventListener('click', () => {
+    soundEngine.playWoodTap();
+    void cloudSave.signInWithGoogle();
+  });
+  btnCloudSync.addEventListener('click', () => {
+    soundEngine.playWoodTap();
+    void cloudSave.syncNow();
+  });
+  btnCloudSignOut.addEventListener('click', () => {
+    soundEngine.playWoodTap();
+    void cloudSave.signOutToGuest();
+  });
+
   $('btn-title-settings').addEventListener('click', openSettingsModal);
   $('btn-settings').addEventListener('click', openSettingsModal);
 
@@ -348,6 +427,7 @@ async function bootstrap(): Promise<void> {
     soundEngine.setSfx(!soundEngine.sfxEnabled);
     soundEngine.playWoodTap();
     syncAudioToggles();
+    cloudSave.scheduleSync();
   });
 
   toggleBgm.addEventListener('click', () => {
@@ -355,6 +435,7 @@ async function bootstrap(): Promise<void> {
     soundEngine.setBgm(!soundEngine.bgmEnabled);
     soundEngine.playWoodTap();
     syncAudioToggles();
+    cloudSave.scheduleSync();
   });
 
   $('btn-settings-restart').addEventListener('click', () => {

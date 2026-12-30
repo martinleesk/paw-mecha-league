@@ -34,6 +34,7 @@ export interface SaveProfile {
   battlesWon: number;
   bestStarsCh1: number;
   nextPartSeq: number;
+  updatedAt?: number;
 }
 
 export interface EffectiveTowerStats extends TowerLevelStats {
@@ -76,12 +77,14 @@ function createInitialProfile(): SaveProfile {
     battlesWon: 0,
     bestStarsCh1: 0,
     nextPartSeq: 5,
+    updatedAt: Date.now(),
   };
 }
 
 class ProgressionStore {
   private profile: SaveProfile;
   private listeners = new Set<() => void>();
+  private localMutationListeners = new Set<(profile: SaveProfile) => void>();
 
   constructor() {
     this.profile = this.load();
@@ -95,13 +98,14 @@ class ProgressionStore {
       if (!parsed || parsed.version !== 2 || !parsed.pilots) {
         return createInitialProfile();
       }
+      if (!parsed.updatedAt) parsed.updatedAt = Date.now();
       return parsed;
     } catch {
       return createInitialProfile();
     }
   }
 
-  private save(): void {
+  private persistLocal(): void {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(this.profile));
     } catch {
@@ -110,9 +114,25 @@ class ProgressionStore {
     this.listeners.forEach((fn) => fn());
   }
 
+  private save(): void {
+    this.profile.updatedAt = Date.now();
+    this.persistLocal();
+    this.localMutationListeners.forEach((fn) => fn(this.profile));
+  }
+
+  public replaceProfileFromCloud(next: SaveProfile): void {
+    this.profile = { ...next, updatedAt: next.updatedAt ?? Date.now() };
+    this.persistLocal();
+  }
+
   public subscribe(listener: () => void): () => void {
     this.listeners.add(listener);
     return () => this.listeners.delete(listener);
+  }
+
+  public subscribeLocalMutations(listener: (profile: SaveProfile) => void): () => void {
+    this.localMutationListeners.add(listener);
+    return () => this.localMutationListeners.delete(listener);
   }
 
   public getProfile(): SaveProfile {
