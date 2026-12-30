@@ -1,11 +1,17 @@
 import type { TowerType } from '../data/gameData';
 
+export type BgmTrack = 'title' | 'battle' | 'boss';
+
 class SoundEngine {
   private ctx: AudioContext | null = null;
   public sfxEnabled = true;
   public bgmEnabled = true;
   private bgmTimer: number | null = null;
   private bgmStep = 0;
+
+  private currentTrack: BgmTrack = 'title';
+  private audioElements: Partial<Record<BgmTrack, HTMLAudioElement>> = {};
+  private unlocked = false;
 
   private ensureContext(): AudioContext | null {
     if (typeof window === 'undefined') return null;
@@ -20,10 +26,28 @@ class SoundEngine {
     return this.ctx;
   }
 
+  private getAudioElement(track: BgmTrack): HTMLAudioElement | null {
+    if (typeof window === 'undefined') return null;
+    if (!this.audioElements[track]) {
+      const urls: Record<BgmTrack, string> = {
+        title: './assets/audio/bgm-title.mp3',
+        battle: './assets/audio/bgm-battle.mp3',
+        boss: './assets/audio/bgm-boss.mp3',
+      };
+      const audio = new Audio(urls[track]);
+      audio.loop = true;
+      audio.preload = 'auto';
+      audio.volume = track === 'boss' ? 0.45 : (track === 'battle' ? 0.38 : 0.32);
+      this.audioElements[track] = audio;
+    }
+    return this.audioElements[track]!;
+  }
+
   public unlock(): void {
+    this.unlocked = true;
     this.ensureContext();
-    if (this.bgmEnabled && this.bgmTimer === null) {
-      this.startBgm();
+    if (this.bgmEnabled) {
+      this.playBgm(this.currentTrack);
     }
   }
 
@@ -34,15 +58,59 @@ class SoundEngine {
   public setBgm(on: boolean): void {
     this.bgmEnabled = on;
     if (on) {
-      this.startBgm();
+      this.playBgm(this.currentTrack);
     } else {
       this.stopBgm();
     }
   }
 
+  public playBgm(track: BgmTrack): void {
+    const prevTrack = this.currentTrack;
+    this.currentTrack = track;
+
+    if (!this.bgmEnabled) {
+      this.stopBgm();
+      return;
+    }
+
+    if (prevTrack !== track && this.audioElements[prevTrack]) {
+      try {
+        this.audioElements[prevTrack]!.pause();
+        this.audioElements[prevTrack]!.currentTime = 0;
+      } catch {}
+    }
+
+    const audio = this.getAudioElement(track);
+    if (audio && this.unlocked) {
+      const playPromise = audio.play();
+      if (playPromise !== undefined) {
+        playPromise.catch(() => {
+          if (this.bgmTimer === null) this.startFallbackSynthBgm();
+        });
+      }
+    } else if (this.unlocked) {
+      this.startFallbackSynthBgm();
+    }
+  }
+
   public startBgm(): void {
+    this.playBgm(this.currentTrack);
+  }
+
+  public stopBgm(): void {
+    if (this.currentTrack && this.audioElements[this.currentTrack]) {
+      try {
+        this.audioElements[this.currentTrack]!.pause();
+      } catch {}
+    }
+    if (this.bgmTimer !== null) {
+      window.clearInterval(this.bgmTimer);
+      this.bgmTimer = null;
+    }
+  }
+
+  private startFallbackSynthBgm(): void {
     if (!this.bgmEnabled || this.bgmTimer !== null) return;
-    // Cozy storybook dusk-forest pentatonic marimba loop
     const notes = [261.63, 329.63, 392.0, 440.0, 392.0, 329.63, 293.66, 392.0, 523.25, 440.0, 392.0, 329.63];
     this.bgmTimer = window.setInterval(() => {
       if (!this.bgmEnabled || !this.ctx || this.ctx.state !== 'running') return;
@@ -56,19 +124,12 @@ class SoundEngine {
       osc.frequency.setValueAtTime(freq, now);
       gain.gain.setValueAtTime(0.0001, now);
       gain.gain.exponentialRampToValueAtTime(0.032, now + 0.03);
-      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.45);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
       osc.connect(gain);
       gain.connect(this.ctx.destination);
       osc.start(now);
       osc.stop(now + 0.48);
     }, 520);
-  }
-
-  public stopBgm(): void {
-    if (this.bgmTimer !== null) {
-      window.clearInterval(this.bgmTimer);
-      this.bgmTimer = null;
-    }
   }
 
   public playWoodTap(): void {

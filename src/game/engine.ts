@@ -288,6 +288,7 @@ export class GameEngine {
   // Public actions called from UI
   public startChapter1(): void {
     soundEngine.unlock();
+    soundEngine.playBgm('battle');
     this.screen = 'playing';
     this.resetLevel();
     this.emitSnapshot();
@@ -295,6 +296,7 @@ export class GameEngine {
 
   public exitToTitle(): void {
     soundEngine.playWoodTap();
+    soundEngine.playBgm('title');
     this.screen = 'title';
     this.paused = false;
     this.selectedStumpId = null;
@@ -338,6 +340,11 @@ export class GameEngine {
     soundEngine.playBuild();
     this.waveIndex = nextIdx;
     const waveDef = CHAPTER_1_WAVES[nextIdx];
+    if (waveDef.isBossWave) {
+      soundEngine.playBgm('boss');
+    } else {
+      soundEngine.playBgm('battle');
+    }
     this.waveActive = true;
     this.waveElapsed = 0;
     this.pendingSpawns = [];
@@ -766,6 +773,7 @@ export class GameEngine {
         this.outcome = 'victory';
         this.selectedStumpId = null;
         soundEngine.playFanfare(true);
+        soundEngine.playBgm('title');
       } else {
         soundEngine.playSell();
         const nextWave = CHAPTER_1_WAVES[this.waveIndex + 1];
@@ -831,6 +839,7 @@ export class GameEngine {
       this.outcome = 'defeat';
       this.selectedStumpId = null;
       soundEngine.playFanfare(false);
+      soundEngine.playBgm('title');
     }
     this.emitSnapshot();
   }

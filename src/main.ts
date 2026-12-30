@@ -98,12 +98,15 @@ async function bootstrap(): Promise<void> {
   const nurtureHub = new NurtureHubController(nurtureScreen, {
     onBackToTitle: () => {
       titleScreen.classList.remove('hidden');
+      soundEngine.playBgm('title');
     },
     onStartBattle: () => {
       titleScreen.classList.add('hidden');
       engine.startChapter1();
     },
   });
+
+  window.addEventListener('pointerdown', () => soundEngine.unlock(), { once: true });
 
   // Build 4 tower build cards dynamically synced with nurtured Pilot & Part stats
   const buildCardButtons = new Map<string, HTMLButtonElement>();
@@ -330,17 +333,22 @@ async function bootstrap(): Promise<void> {
 
   // Event Bindings
   $('btn-start-game').addEventListener('click', () => {
+    soundEngine.unlock();
     soundEngine.playBuild();
     nurtureHub.close();
     engine.startChapter1();
   });
 
   $('btn-title-nurture').addEventListener('click', () => {
+    soundEngine.unlock();
+    soundEngine.playWoodTap();
+    soundEngine.playBgm('title');
     titleScreen.classList.add('hidden');
     nurtureHub.open('pilots');
   });
 
   $('btn-title-howto').addEventListener('click', () => {
+    soundEngine.unlock();
     soundEngine.playWoodTap();
     dialogHowto.showModal();
   });

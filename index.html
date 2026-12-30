@@ -3,6 +3,9 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+    <meta http-equiv="Pragma" content="no-cache" />
+    <meta http-equiv="Expires" content="0" />
     <title>萌甲大聯盟 PAW MECHA LEAGUE — 第一章：黃昏森林</title>
     <link rel="icon" type="image/png" href="./assets/ui/icon-coin.png" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -25,6 +28,9 @@
         <button id="btn-title-account" type="button" class="title-account-pill" aria-label="帳號與雲端存檔">
           <span class="account-dot" id="title-account-dot"></span>
           <span id="title-account-label">訪客模式 · 雲端同步</span>
+        </button>
+        <button id="btn-title-settings" type="button" class="wood-icon-btn title-gear-btn" aria-label="系統設定">
+          <img src="./assets/ui/btn-settings.png" alt="設定" />
         </button>
         <div class="title-content">
           <div class="title-banner-wrap">
@@ -52,9 +58,6 @@
               <span>玩法</span>
             </button>
           </div>
-          <button id="btn-title-settings" type="button" class="wood-icon-btn title-gear-btn" aria-label="系統設定">
-            <img src="./assets/ui/btn-settings.png" alt="設定" />
-          </button>
         </div>
       </section>
 
@@ -279,6 +282,18 @@
               </button>
             </div>
           </div>
+
+          <div class="music-credits-box" aria-label="音樂授權與鳴謝">
+            <div class="music-credits-head">
+              <span class="setting-name">🎵 背景音樂授權與鳴謝（CC BY 4.0）</span>
+            </div>
+            <p class="setting-sub music-credits-text">
+              • 主介面／養成：<strong>Carefree</strong> — Kevin MacLeod (incompetech.com)<br/>
+              • 戰鬥守城：<strong>Scheming Weasel (faster version)</strong> — Kevin MacLeod (incompetech.com)<br/>
+              • 第 10 波 BOSS 戰：<strong>Clash Defiant</strong> — Kevin MacLeod (incompetech.com)<br/>
+              Licensed under Creative Commons: By Attribution 4.0 License.
+            </p>
+          </div>
         </div>
 
         <div id="settings-ingame-actions" class="modal-btn-stack">
@@ -292,11 +307,11 @@
       </div>
     </dialog>
 
-    <!-- NATIVE <dialog>: Dedicated "點玩" Manual (Accessible ONLY from Title Screen) -->
+    <!-- NATIVE <dialog>: Dedicated How-to-Play Manual (Accessible ONLY from Title Screen) -->
     <dialog id="dialog-howto" class="wood-dialog wood-dialog-wide" closedby="any" aria-labelledby="howto-title">
       <div class="wood-modal-card">
         <div class="modal-ribbon">
-          <h1 id="howto-title">點玩《萌甲大聯盟》</h1>
+          <h1 id="howto-title">《萌甲大聯盟》玩法指南</h1>
         </div>
 
         <div class="howto-body">
