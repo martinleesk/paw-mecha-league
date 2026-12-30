@@ -54,6 +54,11 @@ async function bootstrap(): Promise<void> {
   const btnPauseImg = $('btn-pause-img') as HTMLImageElement;
   const pauseIndicator = $('pause-indicator');
 
+  const tacticalDeck = $('tactical-deck');
+  const tacticalStumpsCount = $('tactical-stumps-count');
+  const btnTacticalWave = $('btn-tactical-wave') as HTMLButtonElement;
+  const btnTacticalWaveLabel = $('btn-tactical-wave-label');
+
   const buildDock = $('build-dock');
   const buildCardsEl = $('build-cards');
   const towerPanel = $('tower-panel');
@@ -176,6 +181,14 @@ async function bootstrap(): Promise<void> {
       btnNextWaveLabel.textContent = '全部波次完成';
     }
 
+    // Sync tactical deck wave button and stumps count
+    btnTacticalWave.disabled = !canStartNext;
+    btnTacticalWave.classList.toggle('pulse-ready', canStartNext);
+    btnTacticalWaveLabel.textContent = btnNextWaveLabel.textContent;
+    if (tacticalStumpsCount) {
+      tacticalStumpsCount.textContent = `${snap.towersCount} / 12`;
+    }
+
     // Speed & Pause buttons
     btnSpeed.textContent = `${snap.speed}×`;
     btnSpeed.classList.toggle('is-fast', snap.speed === 2);
@@ -187,6 +200,7 @@ async function bootstrap(): Promise<void> {
 
     // Bottom Dock: Empty Stump -> Build Dock; Occupied Stump -> Tower Inspector
     if (snap.selectedStumpId !== null && snap.outcome === 'none') {
+      tacticalDeck.classList.add('hidden');
       if (snap.selectedTower) {
         buildDock.classList.add('hidden');
         buildCardsVisible = false;
@@ -238,6 +252,7 @@ async function bootstrap(): Promise<void> {
       buildDock.classList.add('hidden');
       towerPanel.classList.add('hidden');
       buildCardsVisible = false;
+      tacticalDeck.classList.toggle('hidden', snap.outcome !== 'none');
     }
 
     // Outcome Settlement Modal + Persistent Rewards
@@ -452,6 +467,16 @@ async function bootstrap(): Promise<void> {
   });
 
   btnNextWave.addEventListener('click', () => engine.startNextWave());
+  btnTacticalWave.addEventListener('click', () => engine.startNextWave());
+  document.querySelectorAll<HTMLElement>('.tactical-mech-chip').forEach((chip) => {
+    chip.addEventListener('click', () => {
+      soundEngine.playWoodTap();
+      const emptyId = engine.findFirstEmptyStumpId();
+      if (emptyId !== null) {
+        engine.selectStumpById(emptyId);
+      }
+    });
+  });
   btnSpeed.addEventListener('click', () => engine.toggleSpeed());
   btnPause.addEventListener('click', () => {
     soundEngine.playWoodTap();
@@ -517,6 +542,7 @@ async function bootstrap(): Promise<void> {
 
   window.addEventListener('resize', () => engine.handleResize());
   engine.startLoop();
+  (window as any).__gameEngine = engine;
 }
 
 bootstrap().catch((err) => {

@@ -133,4 +133,5 @@ export interface GameSnapshot {
   treehouseLevel: 1 | 2 | 3;
   sellRefundRate: number;
   wavesCleared: number;
+  towersCount: number;
 }

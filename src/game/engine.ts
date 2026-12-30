@@ -194,22 +194,43 @@ export class GameEngine {
     this.canvas.style.width = `${cssW}px`;
     this.canvas.style.height = `${cssH}px`;
 
-    // Fill-screen landscape fit: fill viewport cleanly while guaranteeing all 12 stumps & bridges stay inside
-    const scaleX = cssW / LOGICAL_WIDTH;
-    const scaleY = cssH / LOGICAL_HEIGHT;
-    const coverScale = Math.max(scaleX, scaleY);
-    const containScale = Math.min(scaleX, scaleY);
-    // Allow cover crop up to 11% margin (all stumps sit inside x:0.13..0.89, y:0.19..0.72)
-    const maxSafeCover = containScale * 1.13;
-    const scale = Math.min(coverScale, maxSafeCover);
+    const isPortrait = cssH > cssW;
+    if (isPortrait) {
+      // §11 手機直屏大執（390×844 & 360×800 優先）：畫面上下分區＋戰鬥地圖直屏擴展
+      const topReserved = 70; // Top HUD + Mission chapter banner
+      const bottomReserved = 195; // Bottom Tactical Command Deck
+      const availH = Math.max(240, cssH - topReserved - bottomReserved);
+      // Scale map to comfortably fill width with ~10% edge breathing room, while fitting height
+      const targetScaleW = cssW / 1120;
+      const targetScaleH = availH / LOGICAL_HEIGHT;
+      const scale = Math.min(targetScaleW, Math.max(cssW / LOGICAL_WIDTH, targetScaleH * 1.05));
+      const targetCenterY = topReserved + availH * 0.5;
 
-    this.view = {
-      scale,
-      offsetX: (cssW - LOGICAL_WIDTH * scale) * 0.5,
-      offsetY: (cssH - LOGICAL_HEIGHT * scale) * 0.5,
-      width: cssW,
-      height: cssH,
-    };
+      this.view = {
+        scale,
+        offsetX: (cssW - LOGICAL_WIDTH * scale) * 0.5,
+        offsetY: targetCenterY - (LOGICAL_HEIGHT * scale) * 0.5,
+        width: cssW,
+        height: cssH,
+      };
+    } else {
+      // Landscape fit: fill viewport cleanly while guaranteeing all 12 stumps & bridges stay inside
+      const scaleX = cssW / LOGICAL_WIDTH;
+      const scaleY = cssH / LOGICAL_HEIGHT;
+      const coverScale = Math.max(scaleX, scaleY);
+      const containScale = Math.min(scaleX, scaleY);
+      // Allow cover crop up to 11% margin (all stumps sit inside x:0.13..0.89, y:0.19..0.72)
+      const maxSafeCover = containScale * 1.13;
+      const scale = Math.min(coverScale, maxSafeCover);
+
+      this.view = {
+        scale,
+        offsetX: (cssW - LOGICAL_WIDTH * scale) * 0.5,
+        offsetY: (cssH - LOGICAL_HEIGHT * scale) * 0.5,
+        width: cssW,
+        height: cssH,
+      };
+    }
   }
 
   private screenToLogical(clientX: number, clientY: number): Vec2 {
@@ -360,6 +381,17 @@ export class GameEngine {
     this.emitSnapshot();
   }
 
+  public selectStumpById(stumpId: number): void {
+    this.selectedStumpId = stumpId;
+    this.emitSnapshot();
+  }
+
+  public findFirstEmptyStumpId(): number | null {
+    const occupied = new Set(this.towers.map((t) => t.stumpId));
+    const s = this.pixelStumps.find((st) => !occupied.has(st.id));
+    return s ? s.id : null;
+  }
+
   public getStumpScreenPos(stumpId: number): Vec2 | null {
     const s = this.pixelStumps.find((st) => st.id === stumpId);
     if (!s) return null;
@@ -502,6 +534,7 @@ export class GameEngine {
       treehouseLevel: tier.level,
       sellRefundRate: tier.sellRefundRate,
       wavesCleared,
+      towersCount: this.towers.length,
     };
   }
 
@@ -1206,6 +1239,127 @@ export class GameEngine {
     }
   }
 
+  private renderAtmosphericBackground(ctx: CanvasRenderingContext2D, w: number, h: number): void {
+    const isPortrait = h > w;
+    // 1. Lush Dusk Forest Gradient (Warm twilight to deep earth)
+    const bgGrad = ctx.createLinearGradient(0, 0, 0, h);
+    bgGrad.addColorStop(0, '#101C14');
+    bgGrad.addColorStop(0.2, '#182C1E');
+    bgGrad.addColorStop(0.5, '#223B2A');
+    bgGrad.addColorStop(0.8, '#1A2E20');
+    bgGrad.addColorStop(1, '#0F1A12');
+    ctx.fillStyle = bgGrad;
+    ctx.fillRect(0, 0, w, h);
+
+    if (isPortrait) {
+      const mapTop = this.view.offsetY;
+      const mapBottom = this.view.offsetY + LOGICAL_HEIGHT * this.view.scale;
+      const mapLeft = this.view.offsetX;
+      const mapW = LOGICAL_WIDTH * this.view.scale;
+
+      // 2. Upper Canopy Atmosphere (Dusk sky, canopy silhouettes, hanging vines)
+      if (mapTop > 0) {
+        // Twilight sky gradient in canopy
+        const skyGrad = ctx.createRadialGradient(w * 0.5, mapTop * 0.3, 10, w * 0.5, mapTop * 0.3, w * 0.7);
+        skyGrad.addColorStop(0, 'rgba(245, 170, 75, 0.12)');
+        skyGrad.addColorStop(0.6, 'rgba(70, 110, 80, 0.08)');
+        skyGrad.addColorStop(1, 'rgba(16, 28, 20, 0)');
+        ctx.fillStyle = skyGrad;
+        ctx.fillRect(0, 0, w, mapTop);
+
+        // Canopy leaf foliage silhouettes draping from top
+        ctx.fillStyle = '#0C160F';
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(w, 0);
+        ctx.lineTo(w, mapTop * 0.45);
+        ctx.bezierCurveTo(w * 0.85, mapTop * 0.75, w * 0.7, mapTop * 0.3, w * 0.5, mapTop * 0.55);
+        ctx.bezierCurveTo(w * 0.3, mapTop * 0.8, w * 0.15, mapTop * 0.35, 0, mapTop * 0.5);
+        ctx.closePath();
+        ctx.fill();
+
+        // Hanging vine threads with tiny leaves
+        ctx.strokeStyle = 'rgba(40, 75, 50, 0.65)';
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.moveTo(w * 0.2, 0);
+        ctx.quadraticCurveTo(w * 0.22, mapTop * 0.5, w * 0.18, mapTop * 0.75);
+        ctx.moveTo(w * 0.82, 0);
+        ctx.quadraticCurveTo(w * 0.8, mapTop * 0.45, w * 0.84, mapTop * 0.7);
+        ctx.stroke();
+      }
+
+      // 3. Lower Woodland Ground Atmosphere (Moss, grass clusters, glowing mushrooms)
+      if (mapBottom < h) {
+        const floorH = h - mapBottom;
+        // Deep mossy gradient
+        const floorGrad = ctx.createLinearGradient(0, mapBottom, 0, h);
+        floorGrad.addColorStop(0, '#1A2E20');
+        floorGrad.addColorStop(0.3, '#142419');
+        floorGrad.addColorStop(1, '#0C150F');
+        ctx.fillStyle = floorGrad;
+        ctx.fillRect(0, mapBottom, w, floorH);
+
+        // Decorative woodland moss mounds
+        ctx.fillStyle = '#1B3523';
+        ctx.beginPath();
+        ctx.moveTo(0, h);
+        ctx.lineTo(0, mapBottom + floorH * 0.35);
+        ctx.quadraticCurveTo(w * 0.25, mapBottom + floorH * 0.15, w * 0.5, mapBottom + floorH * 0.3);
+        ctx.quadraticCurveTo(w * 0.75, mapBottom + floorH * 0.45, w, mapBottom + floorH * 0.25);
+        ctx.lineTo(w, h);
+        ctx.closePath();
+        ctx.fill();
+
+        // Glowing mushrooms & crystal hints
+        const drawMushroom = (mx: number, my: number, color: string, glow: string) => {
+          const mGlow = ctx.createRadialGradient(mx, my, 2, mx, my, 14);
+          mGlow.addColorStop(0, glow);
+          mGlow.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.fillStyle = mGlow;
+          ctx.beginPath();
+          ctx.arc(mx, my, 14, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#E8DEC4';
+          ctx.fillRect(mx - 1.5, my, 3, 7);
+          ctx.fillStyle = color;
+          ctx.beginPath();
+          ctx.ellipse(mx, my, 6, 4, 0, Math.PI, 0);
+          ctx.fill();
+        };
+
+        drawMushroom(w * 0.14, mapBottom + floorH * 0.38, '#F59E32', 'rgba(245, 158, 50, 0.35)');
+        drawMushroom(w * 0.22, mapBottom + floorH * 0.45, '#38D9A9', 'rgba(56, 217, 169, 0.3)');
+        drawMushroom(w * 0.85, mapBottom + floorH * 0.32, '#F59E32', 'rgba(245, 158, 50, 0.35)');
+      }
+
+      // 4. Tactical Map Frame Border (Style D Hand-carved Wood & Stitch boundary)
+      ctx.save();
+      ctx.strokeStyle = '#4A3018';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(mapLeft - 1, mapTop - 1, mapW + 2, LOGICAL_HEIGHT * this.view.scale + 2);
+      ctx.strokeStyle = '#D9A441';
+      ctx.lineWidth = 1;
+      ctx.setLineDash([6, 4]);
+      ctx.strokeRect(mapLeft + 1, mapTop + 1, mapW - 2, LOGICAL_HEIGHT * this.view.scale - 2);
+      ctx.setLineDash([]);
+      // Corner brass rivets
+      ctx.fillStyle = '#F5C542';
+      const corners = [
+        { x: mapLeft + 4, y: mapTop + 4 },
+        { x: mapLeft + mapW - 4, y: mapTop + 4 },
+        { x: mapLeft + 4, y: mapBottom - 4 },
+        { x: mapLeft + mapW - 4, y: mapBottom - 4 },
+      ];
+      for (const c of corners) {
+        ctx.beginPath();
+        ctx.arc(c.x, c.y, 3, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+  }
+
   // ==================== RENDERING ====================
   private render(): void {
     const ctx = this.ctx;
@@ -1213,8 +1367,7 @@ export class GameEngine {
 
     ctx.save();
     ctx.scale(dpr, dpr);
-    ctx.fillStyle = '#1B2A20';
-    ctx.fillRect(0, 0, this.view.width, this.view.height);
+    this.renderAtmosphericBackground(ctx, this.view.width, this.view.height);
 
     // Subtle camera shake on core impact
     let sx = 0;

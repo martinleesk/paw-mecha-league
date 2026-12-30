@@ -107,25 +107,29 @@ export class NurtureHubController {
     this.root.innerHTML = `
       <div class="nurture-shell">
         <header class="nurture-topbar">
-          <div class="nurture-nav-left">
-            <button type="button" class="wood-cta wood-cta-cream wood-cta-sm" data-action="back">← 返回標題</button>
-            <button type="button" class="wood-cta wood-cta-green wood-cta-sm" data-action="battle">立即出戰</button>
+          <div class="nurture-topbar-row1">
+            <div class="nurture-nav-left">
+              <button type="button" class="wood-cta wood-cta-cream wood-cta-sm" data-action="back">← 標題</button>
+              <button type="button" class="wood-cta wood-cta-green wood-cta-sm" data-action="battle">出戰</button>
+            </div>
+
+            <nav class="nurture-tabs" aria-label="養成工坊分頁">
+              <button type="button" class="nurture-tab ${this.activeTab === 'pilots' ? 'is-active' : ''}" data-tab="pilots">機師進化</button>
+              <button type="button" class="nurture-tab ${this.activeTab === 'parts' ? 'is-active' : ''}" data-tab="parts">機甲零件</button>
+              <button type="button" class="nurture-tab ${this.activeTab === 'treehouse' ? 'is-active' : ''}" data-tab="treehouse">樹屋基地</button>
+            </nav>
           </div>
 
-          <nav class="nurture-tabs" aria-label="養成工坊分頁">
-            <button type="button" class="nurture-tab ${this.activeTab === 'pilots' ? 'is-active' : ''}" data-tab="pilots">機師與進化</button>
-            <button type="button" class="nurture-tab ${this.activeTab === 'parts' ? 'is-active' : ''}" data-tab="parts">機甲零件</button>
-            <button type="button" class="nurture-tab ${this.activeTab === 'treehouse' ? 'is-active' : ''}" data-tab="treehouse">樹屋基地</button>
-          </nav>
-
-          <div class="nurture-resources">
-            <div class="resource-pill resource-pill-sm" title="橡果寶石">
-              <img src="./assets/ui/icon-gem.png" alt="寶石" class="resource-emblem" />
-              <span class="resource-value tabular">${profile.gems}</span>
-            </div>
-            <div class="resource-pill resource-pill-sm" title="機械齒輪">
-              <img src="./assets/enemies/key.png" alt="齒輪素材" class="resource-emblem resource-emblem-key" />
-              <span class="resource-value tabular">${profile.gears}</span>
+          <div class="nurture-topbar-row2">
+            <div class="nurture-resources">
+              <div class="resource-pill resource-pill-sm" title="橡果寶石">
+                <img src="./assets/ui/icon-gem.png" alt="寶石" class="resource-emblem" />
+                <span class="resource-value tabular">${profile.gems}</span>
+              </div>
+              <div class="resource-pill resource-pill-sm" title="機械齒輪">
+                <img src="./assets/enemies/key.png" alt="齒輪素材" class="resource-emblem resource-emblem-key" />
+                <span class="resource-value tabular">${profile.gears}</span>
+              </div>
             </div>
           </div>
         </header>
@@ -421,12 +425,16 @@ export class NurtureHubController {
           <section class="wood-panel-box parts-inventory-panel">
             <div class="inv-header-row">
               <h2 class="section-heading">零件倉庫（共 ${profile.parts.length} 件）</h2>
-              <button type="button" class="wood-cta wood-cta-orange wood-cta-sm" data-action="craft-part" ${canCraft ? '' : 'disabled'}>
+            </div>
+            <div class="part-category-bar-wrap">
+              <div class="part-category-bar" role="tablist" aria-label="零件分類">${catTabsHtml}</div>
+            </div>
+            <div class="parts-inventory-list">${inventoryHtml}</div>
+            <div class="parts-craft-sticky-bar">
+              <button type="button" class="wood-cta wood-cta-orange parts-craft-btn" data-action="craft-part" ${canCraft ? '' : 'disabled'}>
                 鍛造新零件（${CRAFT_PART_COST.gems}寶石＋${CRAFT_PART_COST.gears}齒輪）
               </button>
             </div>
-            <div class="part-category-bar" role="tablist" aria-label="零件分類">${catTabsHtml}</div>
-            <div class="parts-inventory-list">${inventoryHtml}</div>
           </section>
         </div>
       </div>

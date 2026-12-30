@@ -49,12 +49,12 @@
             </button>
             <button id="btn-title-howto" type="button" class="wood-cta wood-cta-cream">
               <img src="./assets/ui/btn-help.png" alt="" class="cta-icon" />
-              <span>點玩</span>
-            </button>
-            <button id="btn-title-settings" type="button" class="wood-icon-btn" aria-label="系統設定">
-              <img src="./assets/ui/btn-settings.png" alt="設定" />
+              <span>玩法</span>
             </button>
           </div>
+          <button id="btn-title-settings" type="button" class="wood-icon-btn title-gear-btn" aria-label="系統設定">
+            <img src="./assets/ui/btn-settings.png" alt="設定" />
+          </button>
         </div>
       </section>
 
@@ -107,10 +107,66 @@
           </button>
         </div>
 
+        <!-- Top Mission Banner (Chapter 1) -->
+        <div id="battle-mission-banner" class="battle-mission-banner">
+          <span class="mission-tag">🌲 第一章：黃昏森林</span>
+          <span class="mission-title">橡果核心保衛戰</span>
+        </div>
+
         <!-- Pause indicator chip -->
         <div id="pause-indicator" class="pause-indicator hidden">
           <span>遊戲已暫停</span>
           <button id="btn-resume-inline" type="button" class="wood-cta wood-cta-green wood-cta-sm">繼續守城</button>
+        </div>
+
+        <!-- Bottom: Permanent Mobile Tactical Command Deck (§11 Portrait First) -->
+        <div id="tactical-deck" class="tactical-deck" aria-label="直屏戰術指揮台">
+          <div class="tactical-deck-header">
+            <div class="tactical-deck-title">
+              <span class="tactical-deck-badge">戰術小隊</span>
+              <span class="tactical-deck-hint">點擊樹樁即可派機甲進駐</span>
+            </div>
+            <div class="tactical-stumps-badge">
+              <span>樹樁佈防</span>
+              <span id="tactical-stumps-count" class="tabular">0 / 12</span>
+            </div>
+          </div>
+          <div id="tactical-mech-row" class="tactical-mech-row">
+            <div class="tactical-mech-chip" data-tower="hamster">
+              <img src="./assets/towers/hamster-pilot.png" alt="倉鼠" class="tactical-mech-avatar" />
+              <div class="tactical-mech-info">
+                <span class="tactical-mech-name">倉鼠連射炮</span>
+                <span class="tactical-mech-cost tabular">70 金</span>
+              </div>
+            </div>
+            <div class="tactical-mech-chip" data-tower="penguin">
+              <img src="./assets/towers/penguin-pilot.png" alt="企鵝" class="tactical-mech-avatar" />
+              <div class="tactical-mech-info">
+                <span class="tactical-mech-name">企鵝冰晶炮</span>
+                <span class="tactical-mech-cost tabular">95 金</span>
+              </div>
+            </div>
+            <div class="tactical-mech-chip" data-tower="redpanda">
+              <img src="./assets/towers/redpanda-pilot.png" alt="小熊貓" class="tactical-mech-avatar" />
+              <div class="tactical-mech-info">
+                <span class="tactical-mech-name">小熊貓葉刃</span>
+                <span class="tactical-mech-cost tabular">115 金</span>
+              </div>
+            </div>
+            <div class="tactical-mech-chip" data-tower="rabbit">
+              <img src="./assets/towers/rabbit-pilot.png" alt="白兔" class="tactical-mech-avatar" />
+              <div class="tactical-mech-info">
+                <span class="tactical-mech-name">白兔花炮機</span>
+                <span class="tactical-mech-cost tabular">135 金</span>
+              </div>
+            </div>
+          </div>
+          <div class="tactical-deck-action">
+            <button id="btn-tactical-wave" type="button" class="tactical-wave-cta">
+              <img src="./assets/ui/btn-play.png" alt="" class="tactical-wave-icon" />
+              <span id="btn-tactical-wave-label">開始第 1 波（準備完畢）</span>
+            </button>
+          </div>
         </div>
 
         <!-- Bottom Dock: Build 4 Towers (Only shown when an empty stump is selected) -->
@@ -166,13 +222,7 @@
         </div>
       </div>
 
-      <!-- Portrait rotation helper for vertical mobile screens -->
-      <div class="rotate-hint" aria-live="polite">
-        <div class="wood-modal-card rotate-card">
-          <h2>請將螢幕橫放遊玩</h2>
-          <p>《萌甲大聯盟》專為橫向滿版戰場設計，旋轉裝置即可享受最佳視覺體驗。</p>
-        </div>
-      </div>
+      <!-- Portrait mode is supported first-class (§11 Mobile Overhaul) -->
     </div>
 
     <!-- NATIVE <dialog>: Settings Modal (Gear Menu — Wooden Frame Style D) -->
