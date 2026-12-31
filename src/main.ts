@@ -591,8 +591,7 @@ async function bootstrap(): Promise<void> {
     if (statsEl) {
       statsEl.textContent = analytics.getSummary();
     }
-    const devId = progressionStore.getDeviceId();
-    analytics.syncCentralTelemetry(devId).catch(() => {});
+    analytics.syncCentralTelemetry().catch(() => {});
     dialogSettings.showModal();
   }
 
@@ -612,7 +611,7 @@ async function bootstrap(): Promise<void> {
     if (treeTier) treeTier.textContent = `Lv.${prof.treehouseLevel} 樹屋守衛長`;
 
     const statTotal = $('stat-total-stars');
-    if (statTotal) statTotal.textContent = `${progressionStore.getTotalStarsCh1()} / 90`;
+    if (statTotal) statTotal.textContent = `${progressionStore.getTotalStarsCh1()} / 120`;
 
     const statBattles = $('stat-battles-won');
     if (statBattles) statBattles.textContent = `${prof.battlesWon || 0} 場`;

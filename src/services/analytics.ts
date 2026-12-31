@@ -142,12 +142,11 @@ class AnalyticsService {
   }
 
   /**
-   * 導出中央遙測上傳數據包（零個人資料、純匿名指標）
-   * 供後端聚合端點或 Firestore 匿名集合接收
+   * 導出中央遙測上傳數據包（零個人資料、零設備硬件/裝置識別碼、純匿名指標）
+   * 嚴格落實李生 18:07 方案 A 裁定（零 PII、唔准裝置識別）
    */
-  public exportCentralTelemetryPayload(deviceId: string): Record<string, unknown> {
+  public exportCentralTelemetryPayload(): Record<string, unknown> {
     return {
-      deviceId,
       schemaVersion: this.metrics.version,
       firstSeen: new Date(this.metrics.firstSessionTime).toISOString(),
       lastActive: new Date(this.metrics.lastSessionTime).toISOString(),
@@ -164,8 +163,8 @@ class AnalyticsService {
     };
   }
 
-  public async syncCentralTelemetry(deviceId: string): Promise<{ success: boolean; mode: string }> {
-    const payload = this.exportCentralTelemetryPayload(deviceId);
+  public async syncCentralTelemetry(_unusedDeviceId?: string): Promise<{ success: boolean; mode: string }> {
+    const payload = this.exportCentralTelemetryPayload();
     try {
       const payloadStr = JSON.stringify(payload);
       localStorage.setItem('paw_mecha_last_telemetry_payload', payloadStr);

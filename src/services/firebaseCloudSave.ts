@@ -154,43 +154,60 @@ function profileScore(p: SaveProfile): number {
 }
 
 function mergeLocalAndCloud(local: SaveProfile, cloud: CloudSaveDocument): SaveProfile {
-  const cloudProfile: SaveProfile = {
-    version: 2,
-    gems: clampInt(cloud.gems, 0, 1000000, local.gems),
-    gears: clampInt(cloud.gears, 0, 1000000, local.gears),
-    treehouseLevel: clampInt(cloud.treehouseLevel, 1, 3, local.treehouseLevel) as 1 | 2 | 3,
-    pilots: {
-      hamster: sanitizePilotEntry(cloud.pilots?.hamster),
-      penguin: sanitizePilotEntry(cloud.pilots?.penguin),
-      redpanda: sanitizePilotEntry(cloud.pilots?.redpanda),
-      rabbit: sanitizePilotEntry(cloud.pilots?.rabbit),
-    },
-    parts: sanitizeParts(cloud.parts),
-    battlesWon: clampInt(cloud.battlesWon, 0, 100000, local.battlesWon),
-    bestStarsCh1: clampInt(cloud.bestStarsCh1, 0, 3, local.bestStarsCh1),
-    nextPartSeq: clampInt(cloud.nextPartSeq, 1, 1000000, local.nextPartSeq),
-    updatedAt: clampInt(cloud.updatedAt, 1, Number.MAX_SAFE_INTEGER, Date.now()),
+  const localTs = local.updatedAt ?? 0;
+  const cloudTs = clampInt(cloud.updatedAt, 1, Number.MAX_SAFE_INTEGER, Date.now());
+
+  // 1. Pilots: field-level merge (max level, max exp, max evolution stage)
+  const mergePilot = (
+    p1: { level: number; exp: number; evolutionStage: 1 | 2 | 3 },
+    p2: { level: number; exp: number; evolutionStage: 1 | 2 | 3 }
+  ) => ({
+    level: Math.max(p1.level, p2.level),
+    exp: Math.max(p1.exp, p2.exp),
+    evolutionStage: Math.max(p1.evolutionStage, p2.evolutionStage) as 1 | 2 | 3,
+  });
+
+  const mergedPilots = {
+    hamster: mergePilot(local.pilots.hamster, sanitizePilotEntry(cloud.pilots?.hamster)),
+    penguin: mergePilot(local.pilots.penguin, sanitizePilotEntry(cloud.pilots?.penguin)),
+    redpanda: mergePilot(local.pilots.redpanda, sanitizePilotEntry(cloud.pilots?.redpanda)),
+    rabbit: mergePilot(local.pilots.rabbit, sanitizePilotEntry(cloud.pilots?.rabbit)),
   };
 
-  const localScore = profileScore(local);
-  const cloudScore = profileScore(cloudProfile);
-  const localTs = local.updatedAt ?? 0;
-  const cloudTs = cloudProfile.updatedAt ?? 0;
+  // 2. Parts: union by UID so unique drops/crafts on either device are preserved
+  const partMap = new Map<string, SaveProfile['parts'][number]>();
+  for (const part of sanitizeParts(cloud.parts)) {
+    partMap.set(part.uid, part);
+  }
+  for (const part of local.parts) {
+    partMap.set(part.uid, part);
+  }
+  const mergedParts = Array.from(partMap.values()).slice(0, 100);
 
-  // Prefer higher progression first so guest progress is never wiped; break ties by newer updatedAt
-  const base =
-    localScore > cloudScore
-      ? local
-      : cloudScore > localScore
-        ? cloudProfile
-        : localTs >= cloudTs
-          ? local
-          : cloudProfile;
+  // 3. Currencies & Treehouse: retain the higher value (anti-loss)
+  const gems = Math.max(local.gems, clampInt(cloud.gems, 0, 1000000, local.gems));
+  const gears = Math.max(local.gears, clampInt(cloud.gears, 0, 1000000, local.gears));
+  const treehouseLevel = Math.max(
+    local.treehouseLevel,
+    clampInt(cloud.treehouseLevel, 1, 3, local.treehouseLevel)
+  ) as 1 | 2 | 3;
+
+  // 4. Combat stats
+  const battlesWon = Math.max(local.battlesWon, clampInt(cloud.battlesWon, 0, 100000, local.battlesWon));
+  const bestStarsCh1 = Math.max(local.bestStarsCh1, clampInt(cloud.bestStarsCh1, 0, 3, local.bestStarsCh1));
+  const nextPartSeq = Math.max(local.nextPartSeq, clampInt(cloud.nextPartSeq, 1, 1000000, local.nextPartSeq));
 
   return {
-    ...base,
-    bestStarsCh1: Math.max(local.bestStarsCh1, cloudProfile.bestStarsCh1),
-    battlesWon: Math.max(local.battlesWon, cloudProfile.battlesWon),
+    ...local,
+    version: 2,
+    gems,
+    gears,
+    treehouseLevel,
+    pilots: mergedPilots,
+    parts: mergedParts,
+    battlesWon,
+    bestStarsCh1,
+    nextPartSeq,
     updatedAt: Math.max(localTs, cloudTs, Date.now()),
   };
 }
@@ -408,6 +425,10 @@ class CloudSaveController {
         if (cloud.createdAt instanceof Timestamp) {
           this.existingCreatedAt = cloud.createdAt;
         }
+        // Safety: backup local profile to an independent key prior to cloud merge
+        try {
+          localStorage.setItem('paw-mecha-league-profile-cloud-merge-backup', JSON.stringify(local));
+        } catch {}
         const merged = mergeLocalAndCloud(local, cloud);
         progressionStore.replaceProfileFromCloud(merged);
         if (typeof cloud.sfxEnabled === 'boolean') soundEngine.setSfx(cloud.sfxEnabled);
