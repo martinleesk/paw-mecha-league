@@ -47,16 +47,16 @@ interface StageConfig {
 }
 
 const CH1_STAGES: StageConfig[] = [
-  { num: 1, name: '林間小徑巡查', x: 6, y: 78, waves: 10, enemies: '基本發條兵', rewards: '💰 65 寶石 · ⚙️ 60 齒輪 · 90 EXP', boss: false },
-  { num: 2, name: '灌木迷宮阻截', x: 15, y: 64, waves: 10, enemies: '疾速發條犬', rewards: '💰 70 寶石 · ⚙️ 65 齒輪 · 100 EXP', boss: false },
-  { num: 3, name: '老橡樹分岔口', x: 24, y: 48, waves: 10, enemies: '發條兵＋發條犬', rewards: '💰 75 寶石 · ⚙️ 70 齒輪 · 110 EXP', boss: false },
-  { num: 4, name: '急湍木橋前哨', x: 33, y: 44, waves: 10, enemies: '重裝蒸汽兵', rewards: '💰 80 寶石 · ⚙️ 75 齒輪 · 120 EXP', boss: false },
-  { num: 5, name: '泥沼夾擊防線', x: 42, y: 60, waves: 10, enemies: '雙路夾擊部隊', rewards: '💰 85 寶石 · ⚙️ 80 齒輪 · 130 EXP', boss: false },
-  { num: 6, name: '巨石窄道伏擊', x: 52, y: 72, waves: 10, enemies: '疾速蜂突襲群', rewards: '💰 90 寶石 · ⚙️ 85 齒輪 · 140 EXP', boss: false },
-  { num: 7, name: '瀑布溪流隘口', x: 62, y: 58, waves: 10, enemies: '蒸汽先鋒裝甲隊', rewards: '💰 95 寶石 · ⚙️ 90 齒輪 · 150 EXP', boss: false },
-  { num: 8, name: '發條斥候營地', x: 72, y: 38, waves: 10, enemies: '混合高攻部隊', rewards: '💰 100 寶石 · ⚙️ 95 齒輪 · 160 EXP', boss: false },
-  { num: 9, name: '齒輪高地要塞', x: 82, y: 26, waves: 10, enemies: '全主力發條精英', rewards: '💰 110 寶石 · ⚙️ 105 齒輪 · 180 EXP', boss: false },
-  { num: 10, name: '決戰巨型四腳機械王', x: 92, y: 18, waves: 10, enemies: '巨型機械王 (BOSS)', rewards: '💰 150 寶石 · ⚙️ 150 齒輪 · 250 EXP', boss: true },
+  { num: 1, name: '林間小徑巡查', x: 6, y: 78, waves: 10, enemies: '基本發條兵', rewards: '🪙 65 金幣 · ⚙️ 15 齒輪 · 90 EXP', boss: false },
+  { num: 2, name: '灌木迷宮阻截', x: 15, y: 64, waves: 10, enemies: '疾速發條犬', rewards: '🪙 70 金幣 · ⚙️ 20 齒輪 · 100 EXP', boss: false },
+  { num: 3, name: '老橡樹分岔口', x: 24, y: 48, waves: 10, enemies: '發條兵＋發條犬', rewards: '🪙 75 金幣 · ⚙️ 25 齒輪 · 110 EXP', boss: false },
+  { num: 4, name: '急湍木橋前哨', x: 33, y: 44, waves: 10, enemies: '重裝蒸汽兵', rewards: '🪙 80 金幣 · ⚙️ 30 齒輪 · 120 EXP', boss: false },
+  { num: 5, name: '泥沼夾擊防線', x: 42, y: 60, waves: 10, enemies: '雙路夾擊部隊', rewards: '🪙 85 金幣 · ⚙️ 35 齒輪 · 130 EXP', boss: false },
+  { num: 6, name: '巨石窄道伏擊', x: 52, y: 72, waves: 10, enemies: '疾速蜂突襲群', rewards: '🪙 90 金幣 · ⚙️ 40 齒輪 · 140 EXP', boss: false },
+  { num: 7, name: '瀑布溪流隘口', x: 62, y: 58, waves: 10, enemies: '蒸汽先鋒裝甲隊', rewards: '🪙 95 金幣 · ⚙️ 45 齒輪 · 150 EXP', boss: false },
+  { num: 8, name: '發條斥候營地', x: 72, y: 38, waves: 10, enemies: '混合高攻部隊', rewards: '🪙 100 金幣 · ⚙️ 50 齒輪 · 160 EXP', boss: false },
+  { num: 9, name: '齒輪高地要塞', x: 82, y: 26, waves: 10, enemies: '全主力發條精英', rewards: '🪙 110 金幣 · ⚙️ 60 齒輪 · 180 EXP', boss: false },
+  { num: 10, name: '決戰巨型四腳機械王', x: 92, y: 18, waves: 10, enemies: '巨型機械王 (BOSS)', rewards: '💎 50 寶石 · 🪙 200 金幣 · ⚙️ 80 齒輪 · 300 EXP', boss: true },
 ];
 
 const PILOT_QUOTES: Record<TowerType, string[]> = {
@@ -285,12 +285,13 @@ async function bootstrap(): Promise<void> {
     CH1_STAGES.forEach((st) => {
       const nodeEl = document.createElement('div');
       nodeEl.className = 'stage-node-item';
-      nodeEl.style.left = `${st.x}%`;
-      nodeEl.style.top = `${st.y}%`;
+      nodeEl.setAttribute('role', 'tab');
+      nodeEl.setAttribute('aria-selected', st.num === selectedStageNum ? 'true' : 'false');
 
       const isUnlocked = st.num <= unlocked;
       const stars = progressionStore.getStageStars(st.num);
       const isCurrent = st.num === unlocked;
+      const isSelected = st.num === selectedStageNum;
 
       if (!isUnlocked) {
         nodeEl.classList.add('stage-node-locked');
@@ -299,6 +300,9 @@ async function bootstrap(): Promise<void> {
       }
       if (isCurrent) {
         nodeEl.classList.add('stage-node-current');
+      }
+      if (isSelected) {
+        nodeEl.classList.add('stage-node-selected');
       }
 
       if (st.boss) {
@@ -326,21 +330,23 @@ async function bootstrap(): Promise<void> {
             <span class="boss-gear-ring">⚙️</span>
             <span class="boss-crown-icon">👑</span>
           </div>
+          <span class="stage-node-label">BOSS 首領戰</span>
           ${starsHtml}
         `;
       } else {
         nodeEl.innerHTML = `
           <div class="stage-node-disc" aria-label="第 ${st.num} 關">
-            ${st.num}
+            ${isUnlocked ? `1-${st.num}` : '🔒'}
           </div>
+          <span class="stage-node-label">${st.name}</span>
           ${starsHtml}
-          <span class="stage-node-label">第 ${st.num} 關</span>
         `;
       }
 
       nodeEl.addEventListener('click', () => {
         soundEngine.playWoodTap();
         selectStageNode(st.num);
+        renderStageNodes();
       });
 
       stageNodesContainer.appendChild(nodeEl);
@@ -533,6 +539,7 @@ async function bootstrap(): Promise<void> {
       wavesCleared: snap.wavesCleared,
       enemiesDefeated: snap.enemiesDefeated,
       stars,
+      isBoss: selectedStageNum === 10,
     });
 
     outcomeStars.innerHTML = '';
@@ -550,7 +557,7 @@ async function bootstrap(): Promise<void> {
       : '發條機械人突破咗木橋防線，去養成工坊強化機師、裝零件同升級樹屋再挑戰吧！';
 
     outcomeRewards.innerHTML = `
-      <span class="reward-pill tabular"><img src="./assets/ui/icon-gem.png" alt="" />+${rewards.gems} 寶石</span>
+      ${rewards.gems > 0 ? `<span class="reward-pill tabular"><img src="./assets/ui/icon-gem.png" alt="" />+${rewards.gems} 寶石</span>` : ''}
       <span class="reward-pill tabular"><img src="./assets/enemies/key.png" alt="" />+${rewards.gears} 齒輪</span>
       <span class="reward-pill tabular">全機師 +${rewards.pilotExp} EXP</span>
       ${rewards.droppedPartName ? `<span class="reward-pill">掉落零件：${rewards.droppedPartName}</span>` : ''}
@@ -662,6 +669,29 @@ async function bootstrap(): Promise<void> {
     toggleBgm.textContent = soundEngine.bgmEnabled ? '開啟' : '關閉';
     toggleBgm.classList.toggle('is-on', soundEngine.bgmEnabled);
     toggleBgm.setAttribute('aria-pressed', String(soundEngine.bgmEnabled));
+
+    const sliderBgm = document.getElementById('slider-bgm') as HTMLInputElement | null;
+    const sliderBgmVal = document.getElementById('slider-bgm-val');
+    if (sliderBgm && sliderBgmVal) {
+      const pct = Math.round(soundEngine.bgmVolume * 100);
+      sliderBgm.value = String(pct);
+      sliderBgmVal.textContent = `${pct}%`;
+    }
+
+    const sliderSfx = document.getElementById('slider-sfx') as HTMLInputElement | null;
+    const sliderSfxVal = document.getElementById('slider-sfx-val');
+    if (sliderSfx && sliderSfxVal) {
+      const pct = Math.round(soundEngine.sfxVolume * 100);
+      sliderSfx.value = String(pct);
+      sliderSfxVal.textContent = `${pct}%`;
+    }
+
+    const toggleVib = document.getElementById('toggle-vibration') as HTMLButtonElement | null;
+    if (toggleVib) {
+      toggleVib.textContent = soundEngine.vibrationEnabled ? '開啟' : '關閉';
+      toggleVib.classList.toggle('is-on', soundEngine.vibrationEnabled);
+      toggleVib.setAttribute('aria-pressed', String(soundEngine.vibrationEnabled));
+    }
   }
 
   // --- LAYER 1: TITLE EVENTS ---
@@ -671,18 +701,14 @@ async function bootstrap(): Promise<void> {
     setScreen('lobby');
   });
 
-  $('btn-title-nurture').addEventListener('click', () => {
-    soundEngine.unlock();
-    soundEngine.playWoodTap();
-    setScreen('nurture');
-    nurtureHub.open('pilots');
-  });
-
-  $('btn-title-howto').addEventListener('click', () => {
-    soundEngine.unlock();
-    soundEngine.playWoodTap();
-    dialogHowto.showModal();
-  });
+  const btnTitleSignIn = document.getElementById('btn-title-signin');
+  if (btnTitleSignIn) {
+    btnTitleSignIn.addEventListener('click', () => {
+      soundEngine.unlock();
+      soundEngine.playWoodTap();
+      openSettingsModal();
+    });
+  }
 
   // --- LAYER 2: LOBBY EVENTS ---
   $('lobby-profile-card').addEventListener('click', openProfileModal);
@@ -1027,6 +1053,61 @@ async function bootstrap(): Promise<void> {
     engine.exitToTitle();
     setScreen('lobby');
   });
+
+  const sliderBgm = document.getElementById('slider-bgm') as HTMLInputElement | null;
+  if (sliderBgm) {
+    sliderBgm.addEventListener('input', () => {
+      const val = Number(sliderBgm.value) / 100;
+      soundEngine.setBgmVolume(val);
+      const valEl = document.getElementById('slider-bgm-val');
+      if (valEl) valEl.textContent = `${sliderBgm.value}%`;
+    });
+  }
+
+  const sliderSfx = document.getElementById('slider-sfx') as HTMLInputElement | null;
+  if (sliderSfx) {
+    sliderSfx.addEventListener('input', () => {
+      const val = Number(sliderSfx.value) / 100;
+      soundEngine.setSfxVolume(val);
+      const valEl = document.getElementById('slider-sfx-val');
+      if (valEl) valEl.textContent = `${sliderSfx.value}%`;
+    });
+  }
+
+  const toggleVib = document.getElementById('toggle-vibration') as HTMLButtonElement | null;
+  if (toggleVib) {
+    toggleVib.addEventListener('click', () => {
+      soundEngine.setVibration(!soundEngine.vibrationEnabled);
+      soundEngine.vibrate(35);
+      syncAudioToggles();
+    });
+  }
+
+  const btnRestartGame = document.getElementById('btn-settings-restart-game');
+  if (btnRestartGame) {
+    btnRestartGame.addEventListener('click', () => {
+      soundEngine.playWoodTap();
+      if (window.confirm('確定要清除本機所有遊戲進度並重新開始遊戲？（金幣、機師等級、已解鎖關卡將全部重設，此操作無法復原！）')) {
+        progressionStore.resetAllProgress();
+        try { localStorage.removeItem('paw_mecha_anon_analytics_v1'); } catch {}
+        window.location.reload();
+      }
+    });
+  }
+
+  const btnExitGame = document.getElementById('btn-settings-exit-game');
+  if (btnExitGame) {
+    btnExitGame.addEventListener('click', () => {
+      soundEngine.playWoodTap();
+      wasPausedBeforeSettings = false;
+      dialogSettings.close();
+      const snap = engine.getSnapshot();
+      if (snap.screen === 'playing') {
+        engine.exitToTitle();
+      }
+      setScreen('title');
+    });
+  }
 
   btnNextWave.addEventListener('click', () => engine.startNextWave());
   btnTacticalWave.addEventListener('click', () => engine.startNextWave());

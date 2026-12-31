@@ -54,10 +54,10 @@
       <!-- Fullscreen Landscape Battlefield Canvas -->
       <canvas id="game-canvas" aria-label="萌甲大聯盟戰場"></canvas>
 
-      <!-- LAYER 1: TITLE / ENTRANCE SCREEN (§19 補 入口純淨化，無關卡預載木牌) -->
+      <!-- LAYER 1: TITLE / ENTRANCE SCREEN (§19 補 入口純淨化，純標題＋登入／開始) -->
       <section id="title-screen" class="title-screen" aria-label="標題畫面">
         <div class="title-cover-bg" aria-hidden="true">
-          <img src="./assets/maps/game-cover.webp" alt="" class="title-cover-img" />
+          <img src="./assets/ui/entry-base-final.webp" alt="" class="title-cover-img" />
         </div>
         <button id="btn-title-account" type="button" class="title-account-pill" aria-label="帳號與雲端存檔">
           <span class="account-dot" id="title-account-dot"></span>
@@ -91,15 +91,10 @@
 
           <div class="title-actions">
             <button id="btn-start-game" type="button" class="wood-cta wood-cta-green">
-              <span>開始冒險</span>
+              <span>⚔️ 開始冒險</span>
             </button>
-            <button id="btn-title-nurture" type="button" class="wood-cta wood-cta-orange">
-              <img src="./assets/ui/icon-gem.png" alt="" class="cta-icon" />
-              <span>養成工坊</span>
-            </button>
-            <button id="btn-title-howto" type="button" class="wood-cta wood-cta-cream">
-              <img src="./assets/ui/btn-help.png" alt="" class="cta-icon" />
-              <span>玩法</span>
+            <button id="btn-title-signin" type="button" class="wood-cta wood-cta-orange">
+              <span>☁️ Google 登入 / 雲端存檔</span>
             </button>
           </div>
         </div>
@@ -108,7 +103,7 @@
       <!-- LAYER 2: LOBBY SCREEN (Specification §19 補 3/4/5 Lobby v5 定版) -->
       <section id="lobby-screen" class="lobby-screen hidden" aria-label="樹屋大廳">
         <div class="lobby-bg" aria-hidden="true">
-          <img src="./assets/maps/chapter1-forest.webp" alt="" class="lobby-bg-img" />
+          <img src="./assets/ui/hub-base-final.webp" alt="" class="lobby-bg-img" />
           <div class="lobby-bg-overlay"></div>
         </div>
 
@@ -260,10 +255,10 @@
         </footer>
       </section>
 
-      <!-- LAYER 3: CHAPTER SELECT SCREEN (§19 補 9/10 Chapter Select v3) -->
+      <!-- LAYER 3: CHAPTER SELECT SCREEN (§19 補 9/10 Chapter Select v3 圓章版) -->
       <section id="chapter-screen" class="chapter-screen hidden" aria-label="章節選擇">
         <div class="chapter-bg" aria-hidden="true">
-          <img src="./assets/maps/game-cover.webp" alt="" class="chapter-bg-img" />
+          <img src="./assets/ui/chapter-select-final-v3.webp" alt="" class="chapter-bg-img" />
           <div class="chapter-bg-overlay"></div>
         </div>
 
@@ -280,79 +275,60 @@
           </div>
         </header>
 
-        <main class="chapter-cards-container">
+        <main class="chapter-cards-container chapter-medallions-row">
           <!-- Chapter 1 (Active) -->
-          <div class="chapter-card chapter-card-active" id="card-chapter-1" role="button" tabindex="0">
-            <div class="chapter-card-banner">
-              <span class="chapter-num">第 1 章</span>
-              <span class="chapter-tag-status">進行中</span>
-            </div>
-            <div class="chapter-card-thumb">
-              <img src="./assets/maps/chapter1-forest.webp" alt="黃昏森林" class="chapter-thumb-img" />
-            </div>
-            <div class="chapter-card-body">
-              <h3 class="chapter-name">黃昏森林守衛戰</h3>
-              <p class="chapter-summary">抵擋來自木橋的發條軍團，守衛中央樹屋發光橡果！</p>
-              <div class="chapter-stars-row">
-                <span id="ch1-stars-text" class="tabular">獲得星數：⭐ 0 / 30</span>
+          <div class="chapter-card chapter-medallion chapter-medallion-active" id="card-chapter-1" role="button" tabindex="0" aria-label="第 1 章 黃昏森林守衛戰">
+            <div class="medallion-disc-wrap">
+              <div class="medallion-disc">
+                <img src="./assets/maps/chapter1-forest.webp" alt="黃昏森林" class="medallion-img" />
+                <span class="medallion-status-badge">進行中</span>
               </div>
+            </div>
+            <div class="medallion-title-plate">
+              <h3 class="medallion-chapter-name">第 1 章 · 黃昏森林</h3>
+              <span id="ch1-stars-text" class="tabular">⭐ 0 / 30</span>
             </div>
             <button type="button" class="wood-cta wood-cta-green wood-cta-sm">進入章節</button>
           </div>
 
           <!-- Chapter 2 (Locked) -->
-          <div class="chapter-card chapter-card-locked" id="card-chapter-2">
-            <div class="chapter-card-banner">
-              <span class="chapter-num">第 2 章</span>
-              <span class="chapter-tag-lock">🔒 需 20 星</span>
-            </div>
-            <div class="chapter-card-thumb">
-              <div class="chapter-thumb-placeholder ch2-thumb"></div>
-            </div>
-            <div class="chapter-card-body">
-              <h3 class="chapter-name">溪流荒原阻截戰</h3>
-              <p class="chapter-summary">水流急湍的荒野防線，迎戰電光發條狼與匿蹤蜂！</p>
-              <div class="chapter-stars-row">
-                <span class="tabular">解鎖條件：第一章 20 ⭐</span>
+          <div class="chapter-card chapter-medallion chapter-medallion-locked" id="card-chapter-2" aria-label="第 2 章 溪流荒原阻截戰">
+            <div class="medallion-disc-wrap">
+              <div class="medallion-disc locked-disc">
+                <span class="medallion-lock-icon">🔒</span>
               </div>
+            </div>
+            <div class="medallion-title-plate">
+              <h3 class="medallion-chapter-name">第 2 章 · 溪流荒原</h3>
+              <span class="medallion-lock-desc">需第一章 20 ⭐</span>
             </div>
             <button type="button" class="wood-cta wood-cta-cream wood-cta-sm" disabled>未解鎖</button>
           </div>
 
           <!-- Chapter 3 (Locked) -->
-          <div class="chapter-card chapter-card-locked" id="card-chapter-3">
-            <div class="chapter-card-banner">
-              <span class="chapter-num">第 3 章</span>
-              <span class="chapter-tag-lock">🔒 需 20 星</span>
-            </div>
-            <div class="chapter-card-thumb">
-              <div class="chapter-thumb-placeholder ch3-thumb"></div>
-            </div>
-            <div class="chapter-card-body">
-              <h3 class="chapter-name">寒冰雪山隘口</h3>
-              <p class="chapter-summary">極寒暴風雪籠罩的隘口，重裝破雪裝甲大舉入侵！</p>
-              <div class="chapter-stars-row">
-                <span class="tabular">解鎖條件：第二章 20 ⭐</span>
+          <div class="chapter-card chapter-medallion chapter-medallion-locked" id="card-chapter-3" aria-label="第 3 章 寒冰雪山隘口">
+            <div class="medallion-disc-wrap">
+              <div class="medallion-disc locked-disc">
+                <span class="medallion-lock-icon">🔒</span>
               </div>
+            </div>
+            <div class="medallion-title-plate">
+              <h3 class="medallion-chapter-name">第 3 章 · 寒冰雪山</h3>
+              <span class="medallion-lock-desc">需第二章 20 ⭐</span>
             </div>
             <button type="button" class="wood-cta wood-cta-cream wood-cta-sm" disabled>未解鎖</button>
           </div>
 
           <!-- Chapter 4 (Locked) -->
-          <div class="chapter-card chapter-card-locked" id="card-chapter-4">
-            <div class="chapter-card-banner">
-              <span class="chapter-num">第 4 章</span>
-              <span class="chapter-tag-lock">🔒 需 20 星</span>
-            </div>
-            <div class="chapter-card-thumb">
-              <div class="chapter-thumb-placeholder ch4-thumb"></div>
-            </div>
-            <div class="chapter-card-body">
-              <h3 class="chapter-name">齒輪熔爐核心</h3>
-              <p class="chapter-summary">發條王克洛克的大本營！叛變主腦齒輪之心的終局之戰！</p>
-              <div class="chapter-stars-row">
-                <span class="tabular">解鎖條件：第三章 20 ⭐</span>
+          <div class="chapter-card chapter-medallion chapter-medallion-locked" id="card-chapter-4" aria-label="第 4 章 齒輪熔爐核心">
+            <div class="medallion-disc-wrap">
+              <div class="medallion-disc locked-disc">
+                <span class="medallion-lock-icon">🔒</span>
               </div>
+            </div>
+            <div class="medallion-title-plate">
+              <h3 class="medallion-chapter-name">第 4 章 · 齒輪熔爐</h3>
+              <span class="medallion-lock-desc">需第三章 20 ⭐</span>
             </div>
             <button type="button" class="wood-cta wood-cta-cream wood-cta-sm" disabled>未解鎖</button>
           </div>
@@ -371,10 +347,10 @@
         </footer>
       </section>
 
-      <!-- LAYER 4: STAGE SELECT SCREEN (§19 補 10 Stage Select v4 S-Curve Trail) -->
+      <!-- LAYER 4: STAGE SELECT SCREEN (§19 補 10 Stage Select v38 定版一橫行木盤 edge-to-edge) -->
       <section id="stage-screen" class="stage-screen hidden" aria-label="關卡選擇">
         <div class="stage-bg" aria-hidden="true">
-          <img src="./assets/maps/chapter1-forest.webp" alt="" class="stage-bg-img" />
+          <img src="./assets/ui/chapter-select-final-v3.webp" alt="" class="stage-bg-img" />
           <div class="stage-bg-overlay"></div>
         </div>
 
@@ -391,31 +367,13 @@
           </div>
         </header>
 
-        <!-- S-Curve Winding Trail with 10 Stage Disc Nodes -->
-        <main class="stage-map-area">
-          <svg class="stage-trail-svg" viewBox="0 0 1000 480" preserveAspectRatio="none" aria-hidden="true">
-            <!-- Broad light stone road and stepping stones -->
-            <path
-              d="M 60,380 C 180,380 200,220 300,220 C 400,220 440,360 550,360 C 650,360 700,160 800,160 C 860,160 900,120 940,110"
-              fill="none"
-              stroke="#B96423"
-              stroke-width="28"
-              stroke-linecap="round"
-            />
-            <path
-              d="M 60,380 C 180,380 200,220 300,220 C 400,220 440,360 550,360 C 650,360 700,160 800,160 C 860,160 900,120 940,110"
-              fill="none"
-              stroke="#FCE8C6"
-              stroke-width="20"
-              stroke-linecap="round"
-              stroke-dasharray="8 12"
-            />
-          </svg>
+        <!-- Edge-to-Edge Horizontal Carousel Track with 10 Stage Wood Discs -->
+        <main class="stage-map-area stage-horizontal-scroll-area">
+          <div class="stage-track-rail">
+            <div class="stage-nodes-layer" id="stage-nodes-container" role="tablist" aria-label="關卡節點列表"></div>
+          </div>
 
-          <!-- 10 Nodes mapped along the S-curve coordinates -->
-          <div class="stage-nodes-layer" id="stage-nodes-container"></div>
-
-          <!-- Bottom-Right Stage Info Drawer -->
+          <!-- Bottom Stage Info Drawer -->
           <div id="stage-info-drawer" class="stage-info-drawer">
             <div class="drawer-header">
               <span id="drawer-stage-badge" class="drawer-badge">關卡 1-1</span>
@@ -431,7 +389,7 @@
             </div>
             <div class="drawer-reward-row">
               <span class="drawer-label">獎勵：</span>
-              <span id="drawer-rewards-text">💰 65 寶石 · ⚙️ 60 齒輪 · 90 EXP</span>
+              <span id="drawer-rewards-text">🪙 65 金幣 · ⚙️ 15 齒輪 · 90 EXP</span>
             </div>
             <button id="btn-stage-start-battle" type="button" class="wood-cta wood-cta-green">
               <span>⚔️ 開始戰鬥</span>
@@ -574,20 +532,39 @@
           </div>
 
           <div class="modal-settings-list">
-            <div class="setting-row">
+            <!-- 1. 音樂推桿 (BGM Slider & Toggle) -->
+            <div class="setting-row setting-slider-row">
               <div class="setting-text">
-                <span class="setting-name">音效 (SFX)</span>
-                <span class="setting-sub">炮火、冰凍、金幣收集聲</span>
-              </div>
-              <button id="toggle-sfx" type="button" class="wood-toggle-btn is-on" aria-pressed="true">開啟</button>
-            </div>
-
-            <div class="setting-row">
-              <div class="setting-text">
-                <span class="setting-name">音樂 (BGM)</span>
+                <span class="setting-name">🎵 背景音樂 (BGM)</span>
                 <span class="setting-sub">Kevin MacLeod 故事書管弦樂</span>
               </div>
-              <button id="toggle-bgm" type="button" class="wood-toggle-btn is-on" aria-pressed="true">開啟</button>
+              <div class="setting-slider-ctrls">
+                <input type="range" id="slider-bgm" class="wood-slider" min="0" max="100" value="80" aria-label="音樂音量" />
+                <span id="slider-bgm-val" class="slider-val-tag tabular">80%</span>
+                <button id="toggle-bgm" type="button" class="wood-toggle-btn is-on" aria-pressed="true">開啟</button>
+              </div>
+            </div>
+
+            <!-- 2. 音效推桿 (SFX Slider & Toggle) -->
+            <div class="setting-row setting-slider-row">
+              <div class="setting-text">
+                <span class="setting-name">🔊 戰鬥音效 (SFX)</span>
+                <span class="setting-sub">炮火、冰凍、金幣收集聲</span>
+              </div>
+              <div class="setting-slider-ctrls">
+                <input type="range" id="slider-sfx" class="wood-slider" min="0" max="100" value="80" aria-label="音效音量" />
+                <span id="slider-sfx-val" class="slider-val-tag tabular">80%</span>
+                <button id="toggle-sfx" type="button" class="wood-toggle-btn is-on" aria-pressed="true">開啟</button>
+              </div>
+            </div>
+
+            <!-- 3. 震動開關 (Vibration Toggle) -->
+            <div class="setting-row">
+              <div class="setting-text">
+                <span class="setting-name">📳 觸覺震動 (Vibration)</span>
+                <span class="setting-sub">開火與戰鬥回饋觸覺振動</span>
+              </div>
+              <button id="toggle-vibration" type="button" class="wood-toggle-btn is-on" aria-pressed="true">開啟</button>
             </div>
 
             <!-- Cloud Save Block -->
@@ -641,6 +618,16 @@
               <p id="stats-summary-text" class="setting-sub music-credits-text" style="font-family: monospace; white-space: pre-line; font-size: 11px;">
                 載入中...
               </p>
+            </div>
+
+            <!-- Global Actions: Restart Game & Exit Game (§19 補 18 定版) -->
+            <div class="settings-action-block">
+              <button id="btn-settings-restart-game" type="button" class="wood-cta wood-cta-orange modal-action-btn">
+                <span>🔄 重新開始遊戲（重設進度）</span>
+              </button>
+              <button id="btn-settings-exit-game" type="button" class="wood-cta wood-cta-red modal-action-btn">
+                <span>🚪 退出遊戲（返回標題）</span>
+              </button>
             </div>
           </div>
 

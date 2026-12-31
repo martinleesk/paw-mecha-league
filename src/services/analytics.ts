@@ -12,6 +12,8 @@
  * 3. 提供 window.PawAnalytics API 供 Console / 系統面板隨時調閱
  */
 
+import { uploadTelemetryEvent } from './firebaseCloudSave';
+
 export interface AnonymousMetrics {
   version: number;
   firstSessionTime: number; // 首度造訪時間戳
@@ -129,6 +131,13 @@ class AnalyticsService {
       this.metrics.stageClearsCh1 += 1;
       this.metrics.bestStarsCh1 = Math.max(this.metrics.bestStarsCh1, stars);
       this.saveMetrics();
+      const daysSinceFirst = Math.max(0, Math.floor((Date.now() - this.metrics.firstSessionTime) / ONE_DAY_MS));
+      uploadTelemetryEvent({
+        eventType: 'stage_clear',
+        stageProgress: this.metrics.stageClearsCh1,
+        retentionDays: daysSinceFirst,
+        featuresUsed: ['battle_win', `stars_${stars}`],
+      }).catch(() => {});
     }
   }
 
@@ -160,7 +169,16 @@ class AnalyticsService {
     try {
       const payloadStr = JSON.stringify(payload);
       localStorage.setItem('paw_mecha_last_telemetry_payload', payloadStr);
-      return { success: true, mode: 'central_telemetry_ready' };
+
+      // Scheme A: Push to Firestore /telemetryEvents collection (Lee 2026-12-31 18:07 批)
+      const daysSinceFirst = Math.max(0, Math.floor((Date.now() - this.metrics.firstSessionTime) / ONE_DAY_MS));
+      const res = await uploadTelemetryEvent({
+        eventType: 'session_start',
+        stageProgress: this.metrics.stageClearsCh1,
+        retentionDays: daysSinceFirst,
+        featuresUsed: ['lobby', 'battle'],
+      });
+      return { success: res.success, mode: res.success ? 'firestore_scheme_a' : 'local_fallback' };
     } catch {
       return { success: false, mode: 'local_fallback' };
     }

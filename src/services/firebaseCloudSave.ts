@@ -3,6 +3,7 @@ import {
   GoogleAuthProvider,
   getAuth,
   onAuthStateChanged,
+  signInAnonymously,
   signInWithPopup,
   signOut,
   type User,
@@ -430,3 +431,36 @@ class CloudSaveController {
 }
 
 export const cloudSave = new CloudSaveController();
+
+export interface TelemetryPayload {
+  eventType: 'session_start' | 'stage_clear' | 'feature_usage' | 'retention_ping';
+  stageProgress: number;
+  retentionDays: number;
+  featuresUsed: string[];
+}
+
+export async function uploadTelemetryEvent(
+  payload: TelemetryPayload,
+): Promise<{ success: boolean; eventId?: string; error?: string }> {
+  try {
+    let user = auth.currentUser;
+    if (!user) {
+      const res = await signInAnonymously(auth);
+      user = res.user;
+    }
+    const eventId = `${user.uid}_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
+    const eventRef = doc(db, 'telemetryEvents', eventId);
+    await setDoc(eventRef, {
+      userId: user.uid,
+      eventType: payload.eventType,
+      stageProgress: Math.max(0, Math.min(100, Math.floor(payload.stageProgress))),
+      retentionDays: Math.max(0, Math.min(365, Math.floor(payload.retentionDays))),
+      featuresUsed: payload.featuresUsed.slice(0, 20),
+      timestamp: serverTimestamp(),
+    });
+    return { success: true, eventId };
+  } catch (err: unknown) {
+    console.warn('[Telemetry Scheme A] push fallback:', err);
+    return { success: false, error: err instanceof Error ? err.message : String(err) };
+  }
+}

@@ -18,6 +18,14 @@ rules_version = '2';
 //     createdAt: timestamp (required, immutable on update)
 //     syncedAt: timestamp (required)
 //
+//   Collection /telemetryEvents/{eventId} ->
+//     userId: string (required, == request.auth.uid, size <= 128)
+//     eventType: string (required, in ['session_start', 'stage_clear', 'feature_usage', 'retention_ping'])
+//     stageProgress: int (required, 0..100)
+//     retentionDays: int (required, 0..365)
+//     featuresUsed: list (required, size <= 20)
+//     timestamp: timestamp (required, == request.time)
+//
 // Access Matrix:
 //   Collection /playerSaves/{userId}:
 //     get: owner only (request.auth.uid == userId)
@@ -25,6 +33,12 @@ rules_version = '2';
 //     create: owner only (request.auth.uid == userId && ownerId == userId && isValidPlayerSave)
 //     update: owner only (request.auth.uid == userId && immutable ownerId/createdAt && isValidPlayerSave)
 //     delete: owner only (request.auth.uid == userId)
+//   Collection /telemetryEvents/{eventId}:
+//     get: creator only (resource.data.userId == request.auth.uid)
+//     list: denied (no enumeration/scanning)
+//     create: creator only (request.auth.uid == request.resource.data.userId && isValidTelemetryEvent)
+//     update: denied (append-only immutable logs)
+//     delete: creator only (resource.data.userId == request.auth.uid)
 //   All other paths: denied by default.
 
 service cloud.firestore {
@@ -88,6 +102,25 @@ service cloud.firestore {
         && data.syncedAt is timestamp;
     }
 
+    // Telemetry Events (§18 Scheme A - Approved by Lee 2026-12-31 18:07)
+    // Pure anonymous events: stage progress, retention days, feature usage.
+    // Zero PII, zero device identifiers.
+    function isValidTelemetryEvent(data) {
+      return data.keys().hasAll(['userId', 'eventType', 'stageProgress', 'retentionDays', 'featuresUsed', 'timestamp'])
+        && data.keys().hasOnly(['userId', 'eventType', 'stageProgress', 'retentionDays', 'featuresUsed', 'timestamp'])
+        && data.userId is string && data.userId == request.auth.uid && data.userId.size() <= 128
+        && data.eventType is string && (
+          data.eventType == 'session_start' ||
+          data.eventType == 'stage_clear' ||
+          data.eventType == 'feature_usage' ||
+          data.eventType == 'retention_ping'
+        )
+        && data.stageProgress is int && data.stageProgress >= 0 && data.stageProgress <= 100
+        && data.retentionDays is int && data.retentionDays >= 0 && data.retentionDays <= 365
+        && data.featuresUsed is list && data.featuresUsed.size() <= 20
+        && data.timestamp == request.time;
+    }
+
     match /playerSaves/{userId} {
       allow get: if isOwner(userId);
       allow list: if false;
@@ -100,6 +133,14 @@ service cloud.firestore {
         && isValidPlayerSave(request.resource.data, userId)
         && request.resource.data.syncedAt == request.time;
       allow delete: if isOwner(userId);
+    }
+
+    match /telemetryEvents/{eventId} {
+      allow get: if isAuthenticated() && resource.data.userId == request.auth.uid;
+      allow list: if false;
+      allow create: if isAuthenticated() && isValidTelemetryEvent(request.resource.data);
+      allow update: if false;
+      allow delete: if isAuthenticated() && resource.data.userId == request.auth.uid;
     }
 
     match /{document=**} {

@@ -6,6 +6,9 @@ class SoundEngine {
   private ctx: AudioContext | null = null;
   public sfxEnabled = true;
   public bgmEnabled = true;
+  public bgmVolume = 0.8;
+  public sfxVolume = 0.8;
+  public vibrationEnabled = true;
   private bgmTimer: number | null = null;
   private bgmStep = 0;
 
@@ -37,7 +40,8 @@ class SoundEngine {
       const audio = new Audio(urls[track]);
       audio.loop = true;
       audio.preload = 'auto';
-      audio.volume = track === 'boss' ? 0.45 : (track === 'battle' ? 0.38 : 0.32);
+      const baseVol = track === 'boss' ? 0.45 : (track === 'battle' ? 0.38 : 0.32);
+      audio.volume = Math.max(0, Math.min(1, baseVol * this.bgmVolume));
       this.audioElements[track] = audio;
     }
     return this.audioElements[track]!;
@@ -61,6 +65,33 @@ class SoundEngine {
       this.playBgm(this.currentTrack);
     } else {
       this.stopBgm();
+    }
+  }
+
+  public setBgmVolume(ratio: number): void {
+    this.bgmVolume = Math.max(0, Math.min(1, ratio));
+    for (const [track, audio] of Object.entries(this.audioElements)) {
+      if (audio) {
+        const baseVol = track === 'boss' ? 0.45 : (track === 'battle' ? 0.38 : 0.32);
+        audio.volume = Math.max(0, Math.min(1, baseVol * this.bgmVolume));
+      }
+    }
+  }
+
+  public setSfxVolume(ratio: number): void {
+    this.sfxVolume = Math.max(0, Math.min(1, ratio));
+  }
+
+  public setVibration(on: boolean): void {
+    this.vibrationEnabled = on;
+  }
+
+  public vibrate(pattern: number | number[] = 25): void {
+    if (!this.vibrationEnabled) return;
+    if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+      try {
+        navigator.vibrate(pattern);
+      } catch {}
     }
   }
 

@@ -266,6 +266,19 @@ class ProgressionStore {
     this.persistLocal();
   }
 
+  public resetAllProgress(): void {
+    this.profile = createInitialProfile();
+    try {
+      localStorage.removeItem(getDeviceStorageKey());
+      for (const k of LEGACY_STORAGE_KEYS) {
+        localStorage.removeItem(k);
+      }
+    } catch {
+      // ignore in test / private env
+    }
+    this.save();
+  }
+
   public subscribe(listener: () => void): () => void {
     this.listeners.add(listener);
     return () => this.listeners.delete(listener);
@@ -669,14 +682,16 @@ class ProgressionStore {
     wavesCleared: number;
     enemiesDefeated: number;
     stars: number;
+    isBoss?: boolean;
   }): BattleRewardSummary {
     let baseGems = 0;
     let baseGears = 0;
     let pilotExp = 0;
 
     if (params.won) {
-      baseGems = 65 + params.stars * 15;
-      baseGears = 60 + Math.round(params.enemiesDefeated * 0.6);
+      // §14 經濟體系：普通關卡 1-1 至 1-9 出產齒輪與經驗，只有第 10 關首領戰 (Boss) 或每日/活動出產寶石
+      baseGems = params.isBoss ? 50 + params.stars * 10 : 0;
+      baseGears = 25 + Math.round(params.enemiesDefeated * 0.4);
       pilotExp = 90;
     } else {
       // 戰敗獎勵防刷機制（Pika 驗收跟進）：
@@ -687,9 +702,9 @@ class ProgressionStore {
         pilotExp = 0;
       } else {
         // 嚴格按波數進度與擊殺貢獻遞減折半發放，並設保護上限
-        baseGems = Math.min(25, Math.round(params.wavesCleared * 4 + params.enemiesDefeated * 0.25));
-        baseGears = Math.min(30, Math.round(params.wavesCleared * 5 + params.enemiesDefeated * 0.35));
-        pilotExp = Math.min(40, Math.round(params.wavesCleared * 8 + params.enemiesDefeated * 0.5));
+        baseGems = 0;
+        baseGears = Math.min(15, Math.round(params.wavesCleared * 2 + params.enemiesDefeated * 0.15));
+        pilotExp = Math.min(30, Math.round(params.wavesCleared * 5 + params.enemiesDefeated * 0.3));
       }
     }
 
