@@ -1,7 +1,7 @@
 import './ui/styles.css';
 import { loadAllAssets } from './assets/assetLoader';
 import { soundEngine } from './audio/soundEngine';
-import { TOWERS, TOWER_ORDER } from './data/gameData';
+import { TOWERS, TOWER_ORDER, type TowerType } from './data/gameData';
 import { GameEngine } from './game/engine';
 import { progressionStore } from './game/progression';
 import type { GameSnapshot } from './game/types';
@@ -33,14 +33,67 @@ function installClosedByFallback(): void {
   }
 }
 
+type AppScreen = 'title' | 'lobby' | 'chapter' | 'stage' | 'nurture' | 'battle';
+
+interface StageConfig {
+  num: number;
+  name: string;
+  x: number; // percentage along trail
+  y: number;
+  waves: number;
+  enemies: string;
+  rewards: string;
+  boss: boolean;
+}
+
+const CH1_STAGES: StageConfig[] = [
+  { num: 1, name: '林間小徑巡查', x: 6, y: 78, waves: 10, enemies: '基本發條兵', rewards: '💰 65 寶石 · ⚙️ 60 齒輪 · 90 EXP', boss: false },
+  { num: 2, name: '灌木迷宮阻截', x: 15, y: 64, waves: 10, enemies: '疾速發條犬', rewards: '💰 70 寶石 · ⚙️ 65 齒輪 · 100 EXP', boss: false },
+  { num: 3, name: '老橡樹分岔口', x: 24, y: 48, waves: 10, enemies: '發條兵＋發條犬', rewards: '💰 75 寶石 · ⚙️ 70 齒輪 · 110 EXP', boss: false },
+  { num: 4, name: '急湍木橋前哨', x: 33, y: 44, waves: 10, enemies: '重裝蒸汽兵', rewards: '💰 80 寶石 · ⚙️ 75 齒輪 · 120 EXP', boss: false },
+  { num: 5, name: '泥沼夾擊防線', x: 42, y: 60, waves: 10, enemies: '雙路夾擊部隊', rewards: '💰 85 寶石 · ⚙️ 80 齒輪 · 130 EXP', boss: false },
+  { num: 6, name: '巨石窄道伏擊', x: 52, y: 72, waves: 10, enemies: '疾速蜂突襲群', rewards: '💰 90 寶石 · ⚙️ 85 齒輪 · 140 EXP', boss: false },
+  { num: 7, name: '瀑布溪流隘口', x: 62, y: 58, waves: 10, enemies: '蒸汽先鋒裝甲隊', rewards: '💰 95 寶石 · ⚙️ 90 齒輪 · 150 EXP', boss: false },
+  { num: 8, name: '發條斥候營地', x: 72, y: 38, waves: 10, enemies: '混合高攻部隊', rewards: '💰 100 寶石 · ⚙️ 95 齒輪 · 160 EXP', boss: false },
+  { num: 9, name: '齒輪高地要塞', x: 82, y: 26, waves: 10, enemies: '全主力發條精英', rewards: '💰 110 寶石 · ⚙️ 105 齒輪 · 180 EXP', boss: false },
+  { num: 10, name: '決戰巨型四腳機械王', x: 92, y: 18, waves: 10, enemies: '巨型機械王 (BOSS)', rewards: '💰 150 寶石 · ⚙️ 150 齒輪 · 250 EXP', boss: true },
+];
+
+const PILOT_QUOTES: Record<TowerType, string[]> = {
+  hamster: [
+    '報告長官！雙聯連射機槍已滿油，隨時可以出發！',
+    '只要有足夠發光橡果，我哋連射炮就絕唔會啞火！',
+    '長官，今日要去邊度巡查？我已經迫不及待啦！',
+  ],
+  penguin: [
+    '極地冷凍力場充能完畢！發條兵行埋嚟即刻變冰雕！',
+    '報告！今日冰晶純度 99.8%，減速效果超一流！',
+    '天氣越凍，我哋嘅冰晶重炮威力就越強大！',
+  ],
+  redpanda: [
+    '旋風葉刃磨利咗啦，旋轉割草清怪最爽快！',
+    '樹屋嘅發光橡果由我哋守護，發條怪休想掂到！',
+    '呼！今日嘅風向非常啱旋轉葉刃切換攻擊！',
+  ],
+  rabbit: [
+    '超導櫻花充能完畢！Boss 出現一炮打碎佢嘅齒輪！',
+    '蓄力炮需要少少時間，但破甲威力包你滿意！',
+    '報告長官！遠程瞄準鏡已鎖定木橋對岸目標！',
+  ],
+};
+
 async function bootstrap(): Promise<void> {
   installClosedByFallback();
 
   const canvas = $('game-canvas') as HTMLCanvasElement;
   const titleScreen = $('title-screen');
+  const lobbyScreen = $('lobby-screen');
+  const chapterScreen = $('chapter-screen');
+  const stageScreen = $('stage-screen');
   const nurtureScreen = $('nurture-screen');
   const battleHud = $('battle-hud');
 
+  // HUD elements
   const hudGold = $('hud-gold');
   const hudLives = $('hud-lives');
   const hudWave = $('hud-wave');
@@ -75,11 +128,15 @@ async function bootstrap(): Promise<void> {
   const btnSellTower = $('btn-sell-tower') as HTMLButtonElement;
   const tpSellRefund = $('tp-sell-refund');
 
+  // Dialogs
   const dialogSettings = $('dialog-settings') as HTMLDialogElement;
   const settingsIngameActions = $('settings-ingame-actions');
   const toggleSfx = $('toggle-sfx') as HTMLButtonElement;
   const toggleBgm = $('toggle-bgm') as HTMLButtonElement;
   const dialogHowto = $('dialog-howto') as HTMLDialogElement;
+  const dialogHandbook = $('dialog-handbook') as HTMLDialogElement;
+  const dialogCheckin = $('dialog-checkin') as HTMLDialogElement;
+  const dialogMissions = $('dialog-missions') as HTMLDialogElement;
   const dialogOutcome = $('dialog-outcome') as HTMLDialogElement;
 
   const outcomeTitle = $('outcome-title');
@@ -90,22 +147,195 @@ async function bootstrap(): Promise<void> {
   const outKills = $('out-kills');
   const outDmg = $('out-dmg');
 
-  const assets = await loadAllAssets();
+  // Lobby elements
+  const lobbyAvatarImg = $('lobby-avatar-img') as HTMLImageElement;
+  const lobbyPlayerName = $('lobby-player-name');
+  const lobbyGuardBadge = $('lobby-guard-badge');
+  const lobbyDeviceTag = $('lobby-device-tag');
+  const lobbyGoldVal = $('lobby-gold-val');
+  const lobbyGemsVal = $('lobby-gems-val');
+  const lobbyGearsVal = $('lobby-gears-val');
+  const lobbyPilotImg = $('lobby-pilot-img') as HTMLImageElement;
+  const lobbyPilotTag = $('lobby-pilot-tag');
+  const lobbySpeechBubble = $('lobby-speech-bubble');
+  const lobbySpeechText = $('lobby-speech-text');
+
+  // Chapter elements
+  const chapterTotalStars = $('chapter-total-stars');
+  const ch1StarsText = $('ch1-stars-text');
+
+  // Stage elements
+  const stageChStars = $('stage-ch-stars');
+  const stageNodesContainer = $('stage-nodes-container');
+  const drawerStageBadge = $('drawer-stage-badge');
+  const drawerStageName = $('drawer-stage-name');
+  const drawerEnemiesText = $('drawer-enemies-text');
+  const drawerRewardsText = $('drawer-rewards-text');
+  const btnStageStartBattle = $('btn-stage-start-battle') as HTMLButtonElement;
+
+  let currentScreen: AppScreen = 'title';
+  let selectedStageNum = 1;
   let lastOutcomeShown: 'none' | 'victory' | 'defeat' = 'none';
   let wasPausedBeforeSettings = false;
 
+  const assets = await loadAllAssets();
   const engine = new GameEngine(canvas, assets, (snap) => renderHud(snap));
 
   const nurtureHub = new NurtureHubController(nurtureScreen, {
     onBackToTitle: () => {
-      titleScreen.classList.remove('hidden');
-      soundEngine.playBgm('title');
+      setScreen('lobby');
     },
     onStartBattle: () => {
-      titleScreen.classList.add('hidden');
+      setScreen('battle');
       engine.startChapter1();
     },
   });
+
+  function setScreen(next: AppScreen): void {
+    currentScreen = next;
+    titleScreen.classList.toggle('hidden', next !== 'title');
+    lobbyScreen.classList.toggle('hidden', next !== 'lobby');
+    chapterScreen.classList.toggle('hidden', next !== 'chapter');
+    stageScreen.classList.toggle('hidden', next !== 'stage');
+    nurtureScreen.classList.toggle('hidden', next !== 'nurture');
+    battleHud.classList.toggle('hidden', next !== 'battle');
+
+    if (next === 'lobby') {
+      syncLobbyScreen();
+      soundEngine.playBgm('title');
+    } else if (next === 'chapter') {
+      syncChapterScreen();
+      soundEngine.playBgm('title');
+    } else if (next === 'stage') {
+      syncStageScreen();
+      soundEngine.playBgm('title');
+    } else if (next === 'battle') {
+      soundEngine.playBgm('battle');
+    } else if (next === 'title') {
+      soundEngine.playBgm('title');
+    }
+  }
+
+  function syncLobbyScreen(): void {
+    const prof = progressionStore.getProfile();
+    const activeType = progressionStore.getActiveLobbyPilot();
+    const pilotCfg = TOWERS[activeType];
+    const pilotData = prof.pilots[activeType];
+
+    lobbyAvatarImg.src = pilotCfg.pilotPath;
+    lobbyPilotImg.src = pilotCfg.pilotPath;
+    lobbyPilotTag.textContent = `${pilotCfg.name} · Lv.${pilotData.level}`;
+
+    lobbyGoldVal.textContent = '220';
+    lobbyGemsVal.textContent = String(prof.gems);
+    lobbyGearsVal.textContent = String(prof.gears);
+    lobbyGuardBadge.textContent = `Lv.${prof.treehouseLevel} 樹屋`;
+
+    const devId = progressionStore.getDeviceId();
+    lobbyDeviceTag.textContent = `本機獨立（${devId.slice(0, 8)}...）`;
+  }
+
+  function triggerPilotSpeech(): void {
+    soundEngine.playWoodTap();
+    const activeType = progressionStore.getActiveLobbyPilot();
+    const quotes = PILOT_QUOTES[activeType];
+    const idx = Math.floor(Math.random() * quotes.length);
+    lobbySpeechText.textContent = quotes[idx];
+    lobbySpeechBubble.classList.remove('hidden');
+  }
+
+  function cycleNextPilot(): void {
+    soundEngine.playWoodTap();
+    const cur = progressionStore.getActiveLobbyPilot();
+    const idx = TOWER_ORDER.indexOf(cur);
+    const nextType = TOWER_ORDER[(idx + 1) % TOWER_ORDER.length];
+    progressionStore.setActiveLobbyPilot(nextType);
+    syncLobbyScreen();
+    triggerPilotSpeech();
+  }
+
+  function syncChapterScreen(): void {
+    const totalStars = progressionStore.getTotalStarsCh1();
+    chapterTotalStars.textContent = `總星數：${totalStars} / 120`;
+    ch1StarsText.textContent = `獲得星數：⭐ ${totalStars} / 30`;
+  }
+
+  function syncStageScreen(): void {
+    const totalStars = progressionStore.getTotalStarsCh1();
+    stageChStars.textContent = `本章星數：${totalStars} / 30`;
+    renderStageNodes();
+    selectStageNode(selectedStageNum);
+  }
+
+  function renderStageNodes(): void {
+    stageNodesContainer.innerHTML = '';
+    const unlocked = progressionStore.getUnlockedStageCh1();
+
+    CH1_STAGES.forEach((st) => {
+      const nodeEl = document.createElement('div');
+      nodeEl.className = 'stage-node-item';
+      nodeEl.style.left = `${st.x}%`;
+      nodeEl.style.top = `${st.y}%`;
+
+      const isUnlocked = st.num <= unlocked;
+      const stars = progressionStore.getStageStars(st.num);
+      const isCurrent = st.num === unlocked;
+
+      if (!isUnlocked) {
+        nodeEl.classList.add('stage-node-locked');
+      } else if (stars > 0) {
+        nodeEl.classList.add('stage-node-cleared');
+      } else if (isCurrent) {
+        nodeEl.classList.add('stage-node-current');
+      }
+
+      if (st.boss) {
+        nodeEl.classList.add('stage-node-boss');
+      }
+
+      let starsHtml = '';
+      if (isUnlocked && stars > 0) {
+        starsHtml = `
+          <div class="stage-node-stars">
+            ${Array.from({ length: 3 })
+              .map((_, i) => `<img src="./assets/ui/${i < stars ? 'star-filled' : 'star-empty'}.png" alt="" />`)
+              .join('')}
+          </div>
+        `;
+      }
+
+      nodeEl.innerHTML = `
+        <div class="stage-node-disc" aria-label="關卡 ${st.num}">
+          ${st.boss ? '👑' : st.num}
+        </div>
+        ${starsHtml}
+        <span class="stage-node-label">${st.boss ? 'BOSS' : `第 ${st.num} 關`}</span>
+      `;
+
+      nodeEl.addEventListener('click', () => {
+        soundEngine.playWoodTap();
+        selectStageNode(st.num);
+      });
+
+      stageNodesContainer.appendChild(nodeEl);
+    });
+  }
+
+  function selectStageNode(stageNum: number): void {
+    selectedStageNum = stageNum;
+    const st = CH1_STAGES.find((s) => s.num === stageNum) ?? CH1_STAGES[0];
+    const unlocked = progressionStore.getUnlockedStageCh1();
+    const canPlay = stageNum <= unlocked;
+
+    drawerStageBadge.textContent = `關卡 1-${st.num}`;
+    drawerStageName.textContent = st.name;
+    drawerEnemiesText.textContent = st.enemies;
+    drawerRewardsText.textContent = st.rewards;
+    btnStageStartBattle.disabled = !canPlay;
+    btnStageStartBattle.innerHTML = canPlay
+      ? `<span>⚔️ 開始戰鬥（第 ${st.num} 關）</span>`
+      : '<span>🔒 尚未解鎖前置關卡</span>';
+  }
 
   window.addEventListener('pointerdown', () => soundEngine.unlock(), { once: true });
 
@@ -147,9 +377,6 @@ async function bootstrap(): Promise<void> {
 
   function renderHud(snap: GameSnapshot): void {
     const isPlaying = snap.screen === 'playing';
-    const isNurtureOpen = !nurtureScreen.classList.contains('hidden');
-    titleScreen.classList.toggle('hidden', isPlaying || isNurtureOpen);
-    battleHud.classList.toggle('hidden', !isPlaying);
     if (!isPlaying) {
       lastOutcomeShown = 'none';
       buildCardsVisible = false;
@@ -305,7 +532,8 @@ async function bootstrap(): Promise<void> {
     outDmg.textContent = snap.totalDamageDealt.toLocaleString();
 
     if (won) {
-      analytics.recordStageClear(1, stars);
+      progressionStore.recordStageClear(selectedStageNum, stars);
+      analytics.recordStageClear(selectedStageNum, stars);
     }
 
     if (!dialogOutcome.open) {
@@ -340,20 +568,17 @@ async function bootstrap(): Promise<void> {
     toggleBgm.setAttribute('aria-pressed', String(soundEngine.bgmEnabled));
   }
 
-  // Event Bindings
+  // --- LAYER 1: TITLE EVENTS ---
   $('btn-start-game').addEventListener('click', () => {
     soundEngine.unlock();
-    soundEngine.playBuild();
-    nurtureHub.close();
-    analytics.recordGameStart();
-    engine.startChapter1();
+    soundEngine.playWoodTap();
+    setScreen('lobby');
   });
 
   $('btn-title-nurture').addEventListener('click', () => {
     soundEngine.unlock();
     soundEngine.playWoodTap();
-    soundEngine.playBgm('title');
-    titleScreen.classList.add('hidden');
+    setScreen('nurture');
     nurtureHub.open('pilots');
   });
 
@@ -361,6 +586,124 @@ async function bootstrap(): Promise<void> {
     soundEngine.unlock();
     soundEngine.playWoodTap();
     dialogHowto.showModal();
+  });
+
+  // --- LAYER 2: LOBBY EVENTS ---
+  $('lobby-profile-card').addEventListener('click', openSettingsModal);
+  $('btn-lobby-settings').addEventListener('click', openSettingsModal);
+
+  $('lobby-event-card').addEventListener('click', () => {
+    soundEngine.playWoodTap();
+    alert('🎉 【限時活動：糯糯的樹屋派對】\n• 活動倒數：5天 12小時\n• 活動特權：通關首章獲取雙倍齒輪掉落，機師強化經驗 +50%！');
+  });
+
+  $('lobby-pilot-figure').addEventListener('click', triggerPilotSpeech);
+  $('btn-switch-pilot').addEventListener('click', cycleNextPilot);
+
+  $('btn-lobby-adventure').addEventListener('click', () => {
+    soundEngine.unlock();
+    soundEngine.playWoodTap();
+    setScreen('chapter');
+  });
+
+  $('btn-lobby-nurture').addEventListener('click', () => {
+    soundEngine.unlock();
+    soundEngine.playWoodTap();
+    setScreen('nurture');
+    nurtureHub.open('pilots');
+  });
+
+  $('btn-lobby-handbook').addEventListener('click', () => {
+    soundEngine.unlock();
+    soundEngine.playWoodTap();
+    dialogHandbook.showModal();
+  });
+
+  $('btn-lobby-shop').addEventListener('click', () => {
+    soundEngine.unlock();
+    soundEngine.playWoodTap();
+    setScreen('nurture');
+    nurtureHub.open('parts');
+  });
+
+  $('btn-lobby-checkin').addEventListener('click', () => {
+    soundEngine.unlock();
+    soundEngine.playWoodTap();
+    dialogCheckin.showModal();
+  });
+
+  $('btn-lobby-missions').addEventListener('click', () => {
+    soundEngine.unlock();
+    soundEngine.playWoodTap();
+    dialogMissions.showModal();
+  });
+
+  $('btn-lobby-back-title').addEventListener('click', () => {
+    soundEngine.playWoodTap();
+    setScreen('title');
+  });
+
+  // --- LAYER 3: CHAPTER EVENTS ---
+  $('btn-chapter-back-lobby').addEventListener('click', () => {
+    soundEngine.playWoodTap();
+    setScreen('lobby');
+  });
+
+  $('card-chapter-1').addEventListener('click', () => {
+    soundEngine.unlock();
+    soundEngine.playWoodTap();
+    setScreen('stage');
+  });
+
+  $('card-chapter-2').addEventListener('click', () => {
+    soundEngine.playWoodTap();
+    alert('🔒 第二章【溪流荒原阻截戰】尚未解鎖！需在第一章累積 20 星。');
+  });
+  $('card-chapter-3').addEventListener('click', () => {
+    soundEngine.playWoodTap();
+    alert('🔒 第三章【寒冰雪山隘口】尚未解鎖！需在第二章累積 20 星。');
+  });
+  $('card-chapter-4').addEventListener('click', () => {
+    soundEngine.playWoodTap();
+    alert('🔒 第四章【齒輪熔爐核心】尚未解鎖！需在第三章累積 20 星。');
+  });
+
+  $('btn-mode-endless').addEventListener('click', () => {
+    soundEngine.playWoodTap();
+    alert('⚔️ 【無盡模式】：通關第一章後正式開啟！迎戰無限波次發條軍團與全球排行榜。');
+  });
+
+  $('btn-mode-weekly').addEventListener('click', () => {
+    soundEngine.playWoodTap();
+    alert('🏆 【每週挑戰】：本週詞綴「發條加速」（機械人移速 +20%、金幣獎勵 +40%）。');
+  });
+
+  // --- LAYER 4: STAGE EVENTS ---
+  $('btn-stage-back-chapter').addEventListener('click', () => {
+    soundEngine.playWoodTap();
+    setScreen('chapter');
+  });
+
+  btnStageStartBattle.addEventListener('click', () => {
+    soundEngine.unlock();
+    soundEngine.playBuild();
+    analytics.recordGameStart();
+    setScreen('battle');
+    engine.startChapter1();
+  });
+
+  // --- DIALOGS & CLOUD SAVE ---
+  $('btn-claim-checkin').addEventListener('click', () => {
+    soundEngine.playWoodTap();
+    const res = progressionStore.claimCheckinReward();
+    const msgEl = $('checkin-status-msg');
+    msgEl.classList.remove('hidden');
+    if (res.success) {
+      msgEl.textContent = `🎉 領取成功！獲得 +${res.gems} 寶石與 +${res.gears} 齒輪！`;
+      syncLobbyScreen();
+    } else {
+      msgEl.textContent = '今日已經領取過簽到獎勵啦，聽日再嚟啦！';
+    }
   });
 
   const btnTitleAccount = $('btn-title-account') as HTMLButtonElement;
@@ -483,6 +826,7 @@ async function bootstrap(): Promise<void> {
     wasPausedBeforeSettings = false;
     dialogSettings.close();
     engine.exitToTitle();
+    setScreen('lobby');
   });
 
   btnNextWave.addEventListener('click', () => engine.startNextWave());
@@ -527,12 +871,20 @@ async function bootstrap(): Promise<void> {
     engine.resetLevel();
   });
 
+  $('btn-outcome-stages').addEventListener('click', () => {
+    dialogOutcome.close();
+    dialogOutcome.returnValue = '';
+    lastOutcomeShown = 'none';
+    engine.exitToTitle();
+    setScreen('stage');
+  });
+
   $('btn-outcome-nurture').addEventListener('click', () => {
     dialogOutcome.close();
     dialogOutcome.returnValue = '';
     lastOutcomeShown = 'none';
     engine.exitToTitle();
-    titleScreen.classList.add('hidden');
+    setScreen('nurture');
     nurtureHub.open('pilots');
   });
 
@@ -541,6 +893,7 @@ async function bootstrap(): Promise<void> {
     dialogOutcome.returnValue = '';
     lastOutcomeShown = 'none';
     engine.exitToTitle();
+    setScreen('lobby');
   });
 
   // Keyboard shortcuts
@@ -562,6 +915,9 @@ async function bootstrap(): Promise<void> {
   window.addEventListener('resize', () => engine.handleResize());
   engine.startLoop();
   (window as any).__gameEngine = engine;
+
+  // Initialize Screen
+  setScreen('title');
 }
 
 bootstrap().catch((err) => {

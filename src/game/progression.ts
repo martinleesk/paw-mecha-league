@@ -34,6 +34,10 @@ export interface SaveProfile {
   battlesWon: number;
   bestStarsCh1: number;
   nextPartSeq: number;
+  activeLobbyPilot?: TowerType;
+  unlockedStageCh1?: number; // 1..10
+  stageStarsCh1?: Record<number, number>; // stage num -> stars 1..3
+  lastCheckinDate?: string;
   updatedAt?: number;
 }
 
@@ -96,6 +100,10 @@ function createInitialProfile(): SaveProfile {
     battlesWon: 0,
     bestStarsCh1: 0,
     nextPartSeq: 5,
+    activeLobbyPilot: 'hamster',
+    unlockedStageCh1: 1,
+    stageStarsCh1: {},
+    lastCheckinDate: '',
     updatedAt: Date.now(),
   };
 }
@@ -141,6 +149,14 @@ class ProgressionStore {
         return createInitialProfile();
       }
       if (!parsed.updatedAt) parsed.updatedAt = Date.now();
+      if (!parsed.activeLobbyPilot) parsed.activeLobbyPilot = 'hamster';
+      if (!parsed.stageStarsCh1) parsed.stageStarsCh1 = {};
+      if (typeof parsed.unlockedStageCh1 !== 'number') {
+        parsed.unlockedStageCh1 = parsed.battlesWon > 0 ? Math.min(10, parsed.battlesWon + 1) : 1;
+      }
+      if (parsed.bestStarsCh1 > 0 && !parsed.stageStarsCh1[1]) {
+        parsed.stageStarsCh1[1] = parsed.bestStarsCh1;
+      }
       return parsed;
     } catch {
       return createInitialProfile();
@@ -183,6 +199,57 @@ class ProgressionStore {
 
   public getProfile(): SaveProfile {
     return this.profile;
+  }
+
+  public setActiveLobbyPilot(pilot: TowerType): void {
+    this.profile.activeLobbyPilot = pilot;
+    this.save();
+  }
+
+  public getActiveLobbyPilot(): TowerType {
+    return this.profile.activeLobbyPilot || 'hamster';
+  }
+
+  public getUnlockedStageCh1(): number {
+    return Math.max(1, Math.min(10, this.profile.unlockedStageCh1 || 1));
+  }
+
+  public getStageStars(stage: number): number {
+    return (this.profile.stageStarsCh1 && this.profile.stageStarsCh1[stage]) || 0;
+  }
+
+  public getTotalStarsCh1(): number {
+    if (!this.profile.stageStarsCh1) return this.profile.bestStarsCh1 || 0;
+    return Object.values(this.profile.stageStarsCh1).reduce((sum, s) => sum + s, 0);
+  }
+
+  public recordStageClear(stage: number, stars: number): void {
+    if (!this.profile.stageStarsCh1) this.profile.stageStarsCh1 = {};
+    const cur = this.profile.stageStarsCh1[stage] || 0;
+    if (stars > cur) {
+      this.profile.stageStarsCh1[stage] = stars;
+    }
+    const curUnlocked = this.getUnlockedStageCh1();
+    if (stage >= curUnlocked && stage < 10) {
+      this.profile.unlockedStageCh1 = stage + 1;
+    }
+    this.profile.bestStarsCh1 = Math.max(this.profile.bestStarsCh1, stars);
+    this.profile.battlesWon += 1;
+    this.save();
+  }
+
+  public claimCheckinReward(): { success: boolean; gems: number; gears: number } {
+    const today = new Date().toISOString().slice(0, 10);
+    if (this.profile.lastCheckinDate === today) {
+      return { success: false, gems: 0, gears: 0 };
+    }
+    this.profile.lastCheckinDate = today;
+    const gemsAward = 30;
+    const gearsAward = 25;
+    this.profile.gems += gemsAward;
+    this.profile.gears += gearsAward;
+    this.save();
+    return { success: true, gems: gemsAward, gears: gearsAward };
   }
 
   public getTreehouseTier(): TreehouseTier {

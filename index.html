@@ -33,10 +33,28 @@
   </head>
   <body>
     <div id="app" class="app-shell">
+      <!-- ROTATE DEVICE PROMPT (Specification §19 Landscape First) -->
+      <aside id="rotate-device-prompt" class="rotate-prompt-overlay" aria-live="assertive" role="alert">
+        <div class="rotate-prompt-card">
+          <div class="rotate-phone-icon" aria-hidden="true">
+            <svg viewBox="0 0 64 64" width="76" height="76" fill="none">
+              <rect x="18" y="10" width="28" height="44" rx="6" stroke="#feb72b" stroke-width="3.2" fill="#3e3429"/>
+              <circle cx="32" cy="48" r="2.5" fill="#feb72b"/>
+              <path d="M12 28 C12 18, 22 10, 32 10" stroke="#91d22f" stroke-width="3" stroke-linecap="round" stroke-dasharray="3 3"/>
+              <polyline points="28,6 34,10 28,14" fill="#91d22f"/>
+              <path d="M52 36 C52 46, 42 54, 32 54" stroke="#91d22f" stroke-width="3" stroke-linecap="round" stroke-dasharray="3 3"/>
+              <polyline points="36,50 30,54 36,58" fill="#91d22f"/>
+            </svg>
+          </div>
+          <h2 class="rotate-prompt-title">請旋轉裝置至橫向遊玩 🔄</h2>
+          <p class="rotate-prompt-desc">《萌甲大聯盟》專為橫向全景冒險設計。<br/>請將手機轉為橫向，即可暢快體驗全景戰術戰場，零黑邊、零裁切！</p>
+        </div>
+      </aside>
+
       <!-- Fullscreen Landscape Battlefield Canvas -->
       <canvas id="game-canvas" aria-label="萌甲大聯盟戰場"></canvas>
 
-      <!-- TITLE SCREEN (Full Open-Top Game Cover + Approved Wooden Plaque Logo, Zero Ribbon Banner) -->
+      <!-- LAYER 1: TITLE / ENTRANCE SCREEN (§19 補 入口純淨化，無關卡預載木牌) -->
       <section id="title-screen" class="title-screen" aria-label="標題畫面">
         <div class="title-cover-bg" aria-hidden="true">
           <img src="./assets/maps/game-cover.webp" alt="" class="title-cover-img" />
@@ -57,13 +75,13 @@
                 class="title-logo-img"
               />
               <h1 class="sr-only">萌甲大聯盟 PAW MECHA LEAGUE</h1>
-              <div class="title-wood-plate">第一章 · 黃昏森林守衛戰</div>
+              <div class="title-wood-plate">動物機甲題材 ✕ 純粹策略唔賣戰力</div>
             </div>
           </div>
 
           <div class="title-actions">
             <button id="btn-start-game" type="button" class="wood-cta wood-cta-green">
-              <span>開始守城</span>
+              <span>開始冒險</span>
             </button>
             <button id="btn-title-nurture" type="button" class="wood-cta wood-cta-orange">
               <img src="./assets/ui/icon-gem.png" alt="" class="cta-icon" />
@@ -75,6 +93,329 @@
             </button>
           </div>
         </div>
+      </section>
+
+      <!-- LAYER 2: LOBBY SCREEN (Specification §19 補 3/4/5 Lobby v5 定版) -->
+      <section id="lobby-screen" class="lobby-screen hidden" aria-label="樹屋大廳">
+        <div class="lobby-bg" aria-hidden="true">
+          <img src="./assets/maps/chapter1-forest.webp" alt="" class="lobby-bg-img" />
+          <div class="lobby-bg-overlay"></div>
+        </div>
+
+        <!-- Top Header Bar -->
+        <header class="lobby-header">
+          <!-- Left: Player Profile Card -->
+          <div id="lobby-profile-card" class="lobby-profile-card" role="button" tabindex="0" aria-label="玩家個人檔案與雲端存檔">
+            <div class="profile-avatar-wrap">
+              <img id="lobby-avatar-img" src="./assets/towers/hamster-pilot.png" alt="機師頭像" class="profile-avatar-img" />
+            </div>
+            <div class="profile-info">
+              <div class="profile-name-row">
+                <span id="lobby-player-name" class="profile-name">聯盟守衛長</span>
+                <span id="lobby-guard-badge" class="profile-badge">Lv.1 樹屋</span>
+              </div>
+              <div class="profile-id-row">
+                <span id="lobby-device-tag" class="profile-tag">本機獨立存檔</span>
+                <span class="profile-tap-hint">點擊同步 ☁️</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right: Currency Bar + Settings -->
+          <div class="lobby-top-right">
+            <div class="lobby-currency-pill">
+              <img src="./assets/ui/icon-coin.png" alt="金幣" class="currency-icon" />
+              <span id="lobby-gold-val" class="currency-val tabular">220</span>
+            </div>
+            <div class="lobby-currency-pill">
+              <img src="./assets/ui/icon-gem.png" alt="寶石" class="currency-icon" />
+              <span id="lobby-gems-val" class="currency-val tabular">165</span>
+            </div>
+            <div class="lobby-currency-pill">
+              <img src="./assets/enemies/key.png" alt="齒輪" class="currency-icon" />
+              <span id="lobby-gears-val" class="currency-val tabular">150</span>
+            </div>
+            <button id="btn-lobby-settings" type="button" class="wood-icon-btn" aria-label="系統設定">
+              <img src="./assets/ui/btn-settings.png" alt="設定" />
+            </button>
+          </div>
+        </header>
+
+        <!-- Timed Event Banner (§19 補 8: Positioned right below currency bar) -->
+        <div id="lobby-event-card" class="lobby-event-card" role="button" tabindex="0" aria-label="限時活動">
+          <div class="event-card-inner">
+            <span class="event-badge">🎉 限時活動</span>
+            <span class="event-title">糯糯的樹屋派對</span>
+            <span class="event-timer tabular">⏱️ 剩餘 5天 12小時</span>
+          </div>
+        </div>
+
+        <!-- Center: Pilot Stage (Single Pilot with Breathing Idle + Speech Bubble + Switcher) -->
+        <main class="lobby-main-stage">
+          <div class="pilot-stage-wrap">
+            <!-- Speech Bubble on click -->
+            <div id="lobby-speech-bubble" class="lobby-speech-bubble" aria-live="polite">
+              <span id="lobby-speech-text">報告長官！機甲雙聯機槍已校準，隨時可以出發！</span>
+            </div>
+            <!-- Interactive Pilot Figure -->
+            <div id="lobby-pilot-figure" class="lobby-pilot-figure" role="button" tabindex="0" aria-label="點擊機師互動">
+              <img id="lobby-pilot-img" src="./assets/towers/hamster-lv2.png" alt="目前出戰機甲" class="pilot-stage-img" />
+              <div class="pilot-pedestal" aria-hidden="true"></div>
+            </div>
+            <!-- Pilot Name Tag & Switch Button -->
+            <div class="pilot-tag-row">
+              <span id="lobby-pilot-tag" class="pilot-nametag">倉鼠隊長 · Lv.2 連射機甲</span>
+              <button id="btn-switch-pilot" type="button" class="wood-pill-btn" aria-label="切換機師">
+                <span>🔄 換人</span>
+              </button>
+            </div>
+          </div>
+        </main>
+
+        <!-- Scene Wood-Sign Entrances (Six Main Entrances) -->
+        <nav class="lobby-nav-grid" aria-label="大廳功能入口">
+          <!-- 1. 冒險征途 (Primary Big CTA) -->
+          <button id="btn-lobby-adventure" type="button" class="lobby-nav-btn nav-btn-adventure">
+            <div class="nav-glow"></div>
+            <span class="nav-icon">🗺️</span>
+            <div class="nav-text-col">
+              <strong class="nav-title">冒險征途</strong>
+              <small class="nav-sub">黃昏森林 · 關卡突破</small>
+            </div>
+          </button>
+
+          <!-- 2. 養成工坊 -->
+          <button id="btn-lobby-nurture" type="button" class="lobby-nav-btn">
+            <span class="nav-icon">🛠️</span>
+            <div class="nav-text-col">
+              <strong class="nav-title">養成工坊</strong>
+              <small class="nav-sub">機師進化 · 零件鍛造</small>
+            </div>
+          </button>
+
+          <!-- 3. 機甲圖鑑 -->
+          <button id="btn-lobby-handbook" type="button" class="lobby-nav-btn">
+            <span class="nav-icon">📖</span>
+            <div class="nav-text-col">
+              <strong class="nav-title">機甲圖鑑</strong>
+              <small class="nav-sub">12機師 · 屬性相克</small>
+            </div>
+          </button>
+
+          <!-- 4. 補給商店 -->
+          <button id="btn-lobby-shop" type="button" class="lobby-nav-btn">
+            <span class="nav-icon">🛒</span>
+            <div class="nav-text-col">
+              <strong class="nav-title">補給商店</strong>
+              <small class="nav-sub">物資兌換 · 每日特供</small>
+            </div>
+          </button>
+
+          <!-- 5. 簽到信箱 -->
+          <button id="btn-lobby-checkin" type="button" class="lobby-nav-btn">
+            <span class="nav-icon">📬</span>
+            <div class="nav-text-col">
+              <strong class="nav-title">簽到信箱</strong>
+              <small class="nav-sub">每日福利 · 領取物資</small>
+            </div>
+          </button>
+
+          <!-- 6. 作戰任務 -->
+          <button id="btn-lobby-missions" type="button" class="lobby-nav-btn">
+            <span class="nav-icon">📋</span>
+            <div class="nav-text-col">
+              <strong class="nav-title">作戰任務</strong>
+              <small class="nav-sub">每日目標 · 領取寶石</small>
+            </div>
+          </button>
+        </nav>
+
+        <!-- Bottom Left: Return to Title -->
+        <footer class="lobby-footer">
+          <button id="btn-lobby-back-title" type="button" class="wood-pill-btn">
+            <span>← 返回標題</span>
+          </button>
+        </footer>
+      </section>
+
+      <!-- LAYER 3: CHAPTER SELECT SCREEN (§19 補 9/10 Chapter Select v3) -->
+      <section id="chapter-screen" class="chapter-screen hidden" aria-label="章節選擇">
+        <div class="chapter-bg" aria-hidden="true">
+          <img src="./assets/maps/game-cover.webp" alt="" class="chapter-bg-img" />
+          <div class="chapter-bg-overlay"></div>
+        </div>
+
+        <header class="chapter-header">
+          <button id="btn-chapter-back-lobby" type="button" class="wood-pill-btn">
+            <span>← 返回大廳</span>
+          </button>
+          <div class="chapter-title-plate">
+            <h1>🗺️ 章節選擇</h1>
+          </div>
+          <div class="chapter-stars-pill">
+            <img src="./assets/ui/star-filled.png" alt="星星" class="star-icon" />
+            <span id="chapter-total-stars" class="tabular">總星數：0 / 120</span>
+          </div>
+        </header>
+
+        <main class="chapter-cards-container">
+          <!-- Chapter 1 (Active) -->
+          <div class="chapter-card chapter-card-active" id="card-chapter-1" role="button" tabindex="0">
+            <div class="chapter-card-banner">
+              <span class="chapter-num">第 1 章</span>
+              <span class="chapter-tag-status">進行中</span>
+            </div>
+            <div class="chapter-card-thumb">
+              <img src="./assets/maps/chapter1-forest.webp" alt="黃昏森林" class="chapter-thumb-img" />
+            </div>
+            <div class="chapter-card-body">
+              <h3 class="chapter-name">黃昏森林守衛戰</h3>
+              <p class="chapter-summary">抵擋來自木橋的發條軍團，守衛中央樹屋發光橡果！</p>
+              <div class="chapter-stars-row">
+                <span id="ch1-stars-text" class="tabular">獲得星數：⭐ 0 / 30</span>
+              </div>
+            </div>
+            <button type="button" class="wood-cta wood-cta-green wood-cta-sm">進入章節</button>
+          </div>
+
+          <!-- Chapter 2 (Locked) -->
+          <div class="chapter-card chapter-card-locked" id="card-chapter-2">
+            <div class="chapter-card-banner">
+              <span class="chapter-num">第 2 章</span>
+              <span class="chapter-tag-lock">🔒 需 20 星</span>
+            </div>
+            <div class="chapter-card-thumb">
+              <div class="chapter-thumb-placeholder ch2-thumb"></div>
+            </div>
+            <div class="chapter-card-body">
+              <h3 class="chapter-name">溪流荒原阻截戰</h3>
+              <p class="chapter-summary">水流急湍的荒野防線，迎戰電光發條狼與匿蹤蜂！</p>
+              <div class="chapter-stars-row">
+                <span class="tabular">解鎖條件：第一章 20 ⭐</span>
+              </div>
+            </div>
+            <button type="button" class="wood-cta wood-cta-cream wood-cta-sm" disabled>未解鎖</button>
+          </div>
+
+          <!-- Chapter 3 (Locked) -->
+          <div class="chapter-card chapter-card-locked" id="card-chapter-3">
+            <div class="chapter-card-banner">
+              <span class="chapter-num">第 3 章</span>
+              <span class="chapter-tag-lock">🔒 需 20 星</span>
+            </div>
+            <div class="chapter-card-thumb">
+              <div class="chapter-thumb-placeholder ch3-thumb"></div>
+            </div>
+            <div class="chapter-card-body">
+              <h3 class="chapter-name">寒冰雪山隘口</h3>
+              <p class="chapter-summary">極寒暴風雪籠罩的隘口，重裝破雪裝甲大舉入侵！</p>
+              <div class="chapter-stars-row">
+                <span class="tabular">解鎖條件：第二章 20 ⭐</span>
+              </div>
+            </div>
+            <button type="button" class="wood-cta wood-cta-cream wood-cta-sm" disabled>未解鎖</button>
+          </div>
+
+          <!-- Chapter 4 (Locked) -->
+          <div class="chapter-card chapter-card-locked" id="card-chapter-4">
+            <div class="chapter-card-banner">
+              <span class="chapter-num">第 4 章</span>
+              <span class="chapter-tag-lock">🔒 需 20 星</span>
+            </div>
+            <div class="chapter-card-thumb">
+              <div class="chapter-thumb-placeholder ch4-thumb"></div>
+            </div>
+            <div class="chapter-card-body">
+              <h3 class="chapter-name">齒輪熔爐核心</h3>
+              <p class="chapter-summary">發條王克洛克的大本營！叛變主腦齒輪之心的終局之戰！</p>
+              <div class="chapter-stars-row">
+                <span class="tabular">解鎖條件：第三章 20 ⭐</span>
+              </div>
+            </div>
+            <button type="button" class="wood-cta wood-cta-cream wood-cta-sm" disabled>未解鎖</button>
+          </div>
+        </main>
+
+        <!-- Bottom Left: Horizontal Modes (Lee §19 補 10: 無盡模式與每週挑戰打橫並排) -->
+        <footer class="chapter-footer">
+          <div class="chapter-horizontal-modes">
+            <button id="btn-mode-endless" type="button" class="wood-pill-btn mode-pill">
+              <span>⚔️ 無盡模式（通關第1章解鎖）</span>
+            </button>
+            <button id="btn-mode-weekly" type="button" class="wood-pill-btn mode-pill">
+              <span>🏆 每週挑戰（特殊詞綴）</span>
+            </button>
+          </div>
+        </footer>
+      </section>
+
+      <!-- LAYER 4: STAGE SELECT SCREEN (§19 補 10 Stage Select v4 S-Curve Trail) -->
+      <section id="stage-screen" class="stage-screen hidden" aria-label="關卡選擇">
+        <div class="stage-bg" aria-hidden="true">
+          <img src="./assets/maps/chapter1-forest.webp" alt="" class="stage-bg-img" />
+          <div class="stage-bg-overlay"></div>
+        </div>
+
+        <header class="stage-header">
+          <button id="btn-stage-back-chapter" type="button" class="wood-pill-btn">
+            <span>← 返回章節</span>
+          </button>
+          <div class="stage-header-title">
+            <h2>🌲 第一章 · 黃昏森林守衛戰</h2>
+          </div>
+          <div class="stage-stars-pill">
+            <img src="./assets/ui/star-filled.png" alt="星星" class="star-icon" />
+            <span id="stage-ch-stars" class="tabular">本章星數：0 / 30</span>
+          </div>
+        </header>
+
+        <!-- S-Curve Winding Trail with 10 Stage Disc Nodes -->
+        <main class="stage-map-area">
+          <svg class="stage-trail-svg" viewBox="0 0 1000 480" preserveAspectRatio="none" aria-hidden="true">
+            <!-- Broad light stone road and stepping stones -->
+            <path
+              d="M 60,380 C 180,380 200,220 300,220 C 400,220 440,360 550,360 C 650,360 700,160 800,160 C 860,160 900,120 940,110"
+              fill="none"
+              stroke="#B96423"
+              stroke-width="28"
+              stroke-linecap="round"
+            />
+            <path
+              d="M 60,380 C 180,380 200,220 300,220 C 400,220 440,360 550,360 C 650,360 700,160 800,160 C 860,160 900,120 940,110"
+              fill="none"
+              stroke="#FCE8C6"
+              stroke-width="20"
+              stroke-linecap="round"
+              stroke-dasharray="8 12"
+            />
+          </svg>
+
+          <!-- 10 Nodes mapped along the S-curve coordinates -->
+          <div class="stage-nodes-layer" id="stage-nodes-container"></div>
+
+          <!-- Bottom-Right Stage Info Drawer -->
+          <div id="stage-info-drawer" class="stage-info-drawer">
+            <div class="drawer-header">
+              <span id="drawer-stage-badge" class="drawer-badge">關卡 1-1</span>
+              <h3 id="drawer-stage-name" class="drawer-title">林間小徑巡查</h3>
+            </div>
+            <div class="drawer-meta-row">
+              <span class="drawer-meta-item">🌊 波數：10 波</span>
+              <span class="drawer-meta-item">🌲 難度：普通</span>
+            </div>
+            <div class="drawer-enemy-row">
+              <span class="drawer-label">敵軍：</span>
+              <span id="drawer-enemies-text">發條兵、疾速發條犬</span>
+            </div>
+            <div class="drawer-reward-row">
+              <span class="drawer-label">獎勵：</span>
+              <span id="drawer-rewards-text">💰 65 寶石 · ⚙️ 60 齒輪 · 90 EXP</span>
+            </div>
+            <button id="btn-stage-start-battle" type="button" class="wood-cta wood-cta-green">
+              <span>⚔️ 開始戰鬥</span>
+            </button>
+          </div>
+        </main>
       </section>
 
       <!-- NURTURE HUB SCREEN (Phase 2: Pilots & 3-Stage Evolution, Parts, Treehouse Upgrade) -->
@@ -150,276 +491,370 @@
               <span id="tactical-stumps-count" class="tabular">0 / 12</span>
             </div>
           </div>
-          <div id="tactical-mech-row" class="tactical-mech-row">
-            <div class="tactical-mech-chip" data-tower="hamster">
-              <img src="./assets/towers/hamster-pilot.png" alt="倉鼠" class="tactical-mech-avatar" />
-              <div class="tactical-mech-info">
-                <span class="tactical-mech-name">倉鼠連射炮</span>
-                <span class="tactical-mech-cost tabular">70 金</span>
-              </div>
-            </div>
-            <div class="tactical-mech-chip" data-tower="penguin">
-              <img src="./assets/towers/penguin-pilot.png" alt="企鵝" class="tactical-mech-avatar" />
-              <div class="tactical-mech-info">
-                <span class="tactical-mech-name">企鵝冰晶炮</span>
-                <span class="tactical-mech-cost tabular">95 金</span>
-              </div>
-            </div>
-            <div class="tactical-mech-chip" data-tower="redpanda">
-              <img src="./assets/towers/redpanda-pilot.png" alt="小熊貓" class="tactical-mech-avatar" />
-              <div class="tactical-mech-info">
-                <span class="tactical-mech-name">小熊貓葉刃</span>
-                <span class="tactical-mech-cost tabular">115 金</span>
-              </div>
-            </div>
-            <div class="tactical-mech-chip" data-tower="rabbit">
-              <img src="./assets/towers/rabbit-pilot.png" alt="白兔" class="tactical-mech-avatar" />
-              <div class="tactical-mech-info">
-                <span class="tactical-mech-name">白兔花炮機</span>
-                <span class="tactical-mech-cost tabular">135 金</span>
-              </div>
-            </div>
-          </div>
-          <div class="tactical-deck-action">
-            <button id="btn-tactical-wave" type="button" class="tactical-wave-cta">
-              <img src="./assets/ui/btn-play.png" alt="" class="tactical-wave-icon" />
-              <span id="btn-tactical-wave-label">開始第 1 波（準備完畢）</span>
-            </button>
-          </div>
+          <button id="btn-tactical-wave" type="button" class="tactical-wave-cta">
+            <img src="./assets/ui/btn-play.png" alt="" class="tactical-btn-icon" />
+            <span id="btn-tactical-wave-label">開始第 1 波</span>
+          </button>
         </div>
 
-        <!-- Bottom Dock: Build 4 Towers (Only shown when an empty stump is selected) -->
-        <div id="build-dock" class="bottom-panel build-dock hidden" aria-label="建造防禦塔">
-          <div class="panel-header-row">
-            <span class="panel-title">選擇動物機甲進駐樹樁</span>
-            <button id="btn-close-build" type="button" class="panel-close-btn" aria-label="關閉選單">✕</button>
+        <!-- Bottom Dock: 4 Tower Build Options Drawer (Triggered by tapping empty tree stump) -->
+        <nav id="build-dock" class="build-dock hidden" aria-label="起塔選單">
+          <div class="dock-header">
+            <span class="dock-title">選擇機甲進駐樹樁</span>
+            <span class="dock-hint">點擊空地或按 Esc 取消</span>
           </div>
-          <div id="build-cards" class="build-cards"></div>
-        </div>
+          <div class="build-cards" id="build-cards"></div>
+        </nav>
 
-        <!-- Bottom Dock: Tower Inspector (Damage X -> Y, Range, Fire Rate, Skills, Upgrade & Sell) -->
-        <div id="tower-panel" class="bottom-panel tower-panel hidden" aria-label="防禦塔資訊與升級">
-          <div class="tower-panel-left">
-            <div class="tower-portrait-frame">
-              <img id="tp-pilot-img" src="./assets/towers/hamster-pilot.png" alt="" />
-            </div>
-            <div class="tower-identity">
-              <div class="tower-name-row">
-                <span id="tp-name" class="tower-name">倉鼠連射炮</span>
-                <span id="tp-level-badge" class="tower-level-badge">Lv.1 初階</span>
-              </div>
-              <p id="tp-skill" class="tower-skill-desc"></p>
+        <!-- Bottom Inspector: Tower Upgrade & Sell Panel (Triggered by tapping placed tower) -->
+        <section id="tower-panel" class="tower-panel hidden" aria-label="防禦塔詳細資訊">
+          <div class="tp-header">
+            <img id="tp-pilot-img" src="" alt="機師" class="tp-pilot-avatar" />
+            <div class="tp-title-wrap">
+              <h2 id="tp-name" class="tp-name">倉鼠</h2>
+              <span id="tp-level-badge" class="tp-level-badge">Lv.1</span>
             </div>
           </div>
-
-          <div class="tower-stats-grid">
-            <div class="stat-chip">
-              <span class="stat-label">攻擊力</span>
-              <span id="tp-dmg" class="stat-val tabular">16 → 27</span>
-            </div>
-            <div class="stat-chip">
-              <span class="stat-label">射程</span>
-              <span id="tp-range" class="stat-val tabular">170 → 194</span>
-            </div>
-            <div class="stat-chip">
-              <span class="stat-label">射速</span>
-              <span id="tp-rate" class="stat-val tabular">2.2 → 2.75/秒</span>
-            </div>
+          <p id="tp-skill" class="tp-skill-desc">技能介紹</p>
+          <div class="tp-stats-row tabular">
+            <div class="tp-stat"><span class="tp-stat-lbl">威力</span><strong id="tp-dmg">0</strong></div>
+            <div class="tp-stat"><span class="tp-stat-lbl">射程</span><strong id="tp-range">0</strong></div>
+            <div class="tp-stat"><span class="tp-stat-lbl">射速</span><strong id="tp-rate">0</strong></div>
           </div>
-
-          <div class="tower-actions">
-            <button id="btn-upgrade-tower" type="button" class="action-img-btn upgrade-action">
-              <img src="./assets/ui/btn-upgrade.png" alt="升級" />
-              <span id="tp-upgrade-cost" class="action-cost tabular">85金</span>
+          <div class="tp-actions">
+            <button id="btn-upgrade-tower" type="button" class="wood-cta wood-cta-green tp-btn">
+              <img src="./assets/ui/btn-upgrade.png" alt="" class="cta-icon" />
+              <span>升級 (<span id="tp-upgrade-cost">0金</span>)</span>
             </button>
-            <button id="btn-sell-tower" type="button" class="action-img-btn sell-action">
-              <img src="./assets/ui/btn-sell.png" alt="賣出" />
-              <span id="tp-sell-refund" class="action-cost tabular">+49金</span>
+            <button id="btn-sell-tower" type="button" class="wood-cta wood-cta-orange tp-btn">
+              <img src="./assets/ui/btn-sell.png" alt="" class="cta-icon" />
+              <span>拆除 (<span id="tp-sell-refund">+0金</span>)</span>
             </button>
-            <button id="btn-close-tower" type="button" class="panel-close-btn" aria-label="關閉面板">✕</button>
           </div>
-        </div>
+        </section>
       </div>
 
-      <!-- Portrait mode is supported first-class (§11 Mobile Overhaul) -->
+      <!-- NATIVE <dialog>: System Settings Modal (Audio, Cloud Save, Credits) -->
+      <dialog id="dialog-settings" class="wood-dialog" closedby="any" aria-labelledby="settings-title">
+        <div class="wood-modal-card">
+          <div class="modal-ribbon">
+            <h1 id="settings-title">系統設定</h1>
+          </div>
+
+          <div class="modal-settings-list">
+            <div class="setting-row">
+              <div class="setting-text">
+                <span class="setting-name">音效 (SFX)</span>
+                <span class="setting-sub">炮火、冰凍、金幣收集聲</span>
+              </div>
+              <button id="toggle-sfx" type="button" class="wood-toggle-btn is-on" aria-pressed="true">開啟</button>
+            </div>
+
+            <div class="setting-row">
+              <div class="setting-text">
+                <span class="setting-name">音樂 (BGM)</span>
+                <span class="setting-sub">Kevin MacLeod 故事書管弦樂</span>
+              </div>
+              <button id="toggle-bgm" type="button" class="wood-toggle-btn is-on" aria-pressed="true">開啟</button>
+            </div>
+
+            <!-- Cloud Save Block -->
+            <div class="cloud-save-block" aria-label="Google 雲端存檔狀態">
+              <div class="cloud-save-head">
+                <span class="setting-name">☁️ 雲端存檔與帳號</span>
+                <span id="cloud-status-badge" class="cloud-badge">訪客本機存檔</span>
+              </div>
+              <p id="cloud-account-desc" class="setting-sub cloud-desc">
+                目前免登入即玩，進度自動存於本機；可選 Google 登入跨裝置同步雲端進度。
+              </p>
+              <div id="cloud-error-msg" class="cloud-error-box hidden" role="alert"></div>
+              <a
+                id="cloud-open-browser-link"
+                class="cloud-fallback-link hidden"
+                href="#"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                喺獨立瀏覽器分頁開啟登入 →
+              </a>
+              <div class="cloud-btn-row">
+                <button id="btn-cloud-signin" type="button" class="wood-cta wood-cta-green wood-cta-sm">
+                  Google 登入並雲端同步
+                </button>
+                <button id="btn-cloud-sync" type="button" class="wood-cta wood-cta-orange wood-cta-sm hidden">
+                  立即同步
+                </button>
+                <button id="btn-cloud-signout" type="button" class="wood-cta wood-cta-cream wood-cta-sm hidden">
+                  登出（返訪客模式）
+                </button>
+              </div>
+            </div>
+
+            <div class="music-credits-box" aria-label="音樂授權與鳴謝">
+              <div class="music-credits-head">
+                <span class="setting-name">🎵 背景音樂授權與鳴謝（CC BY 4.0）</span>
+              </div>
+              <p class="setting-sub music-credits-text">
+                • 主介面／養成：<strong>Carefree</strong> — Kevin MacLeod (incompetech.com)<br/>
+                • 戰鬥守城：<strong>Scheming Weasel (faster version)</strong> — Kevin MacLeod (incompetech.com)<br/>
+                • 第 10 波 BOSS 戰：<strong>Clash Defiant</strong> — Kevin MacLeod (incompetech.com)<br/>
+                Licensed under Creative Commons: By Attribution 4.0 License.
+              </p>
+            </div>
+
+            <div class="music-credits-box" aria-label="遊玩數據與留存">
+              <div class="music-credits-head">
+                <span class="setting-name">📊 本機匿名統計（§18 留存指標）</span>
+              </div>
+              <p id="stats-summary-text" class="setting-sub music-credits-text" style="font-family: monospace; white-space: pre-line; font-size: 11px;">
+                載入中...
+              </p>
+            </div>
+          </div>
+
+          <div id="settings-ingame-actions" class="modal-btn-stack">
+            <button id="btn-settings-restart" type="button" class="wood-cta wood-cta-orange">重新開始本關</button>
+            <button id="btn-settings-exit" type="button" class="wood-cta wood-cta-red">退出戰鬥（返回大廳）</button>
+          </div>
+
+          <form method="dialog" class="modal-footer">
+            <button type="submit" value="close" class="wood-cta wood-cta-green" autofocus>返回</button>
+          </form>
+        </div>
+      </dialog>
+
+      <!-- NATIVE <dialog>: Dedicated How-to-Play Manual -->
+      <dialog id="dialog-howto" class="wood-dialog wood-dialog-wide" closedby="any" aria-labelledby="howto-title">
+        <div class="wood-modal-card">
+          <div class="modal-ribbon">
+            <h1 id="howto-title">《萌甲大聯盟》玩法指南</h1>
+          </div>
+
+          <div class="howto-body">
+            <div class="title-wood-plate" style="margin: 0 auto 14px auto; font-size: 13px; text-align: center; max-width: 320px;">
+              🌲 動物機甲題材 ✕ 純粹策略唔賣戰力
+            </div>
+            <div class="howto-section">
+              <h2>1. 基本守城玩法</h2>
+              <ul>
+                <li>點擊森林地圖上嘅 <strong>12 個樹樁</strong>，揀選動物機甲進駐守衛。</li>
+                <li>點擊已起嘅塔可以睇清 <strong>攻擊力（升級前 → 後）、射程、射速與技能</strong>，升級至 <strong>3 段進化</strong>（外形與火力大幅強化）或以 <strong>70%</strong> 價錢賣出。</li>
+                <li>按右上角「<strong>開始波次</strong>」迎戰共 <strong>10 波</strong> 上鏈機械人，守住樹屋發光橡果核心（<strong>20 血量</strong>）；第 7 波起右路木橋會出現夾擊，第 10 波將迎戰<strong>巨型四腳機械王</strong>！</li>
+              </ul>
+            </div>
+
+            <div class="howto-section">
+              <h2>2. 四位機師特色</h2>
+              <div class="howto-tower-grid">
+                <div class="howto-item">
+                  <img src="./assets/ui/badge-hamster.png" alt="倉鼠" />
+                  <div><strong>倉鼠連射炮（70金）</strong><br />平價高速連射，進階後附帶暴擊火花。</div>
+                </div>
+                <div class="howto-item">
+                  <img src="./assets/ui/badge-penguin.png" alt="企鵝" />
+                  <div><strong>企鵝冰晶炮（95金）</strong><br />命中結冰變藍大幅減速 35%–55%，剋制快車。</div>
+                </div>
+                <div class="howto-item">
+                  <img src="./assets/ui/badge-redpanda.png" alt="小熊貓" />
+                  <div><strong>小熊貓葉刃機（115金）</strong><br />旋轉葉刃大範圍群傷，清怪群必備。</div>
+                </div>
+                <div class="howto-item">
+                  <img src="./assets/ui/badge-rabbit.png" alt="白兔" />
+                  <div><strong>白兔花炮機（135金）</strong><br />超遠程蓄力櫻花重炮，對厚甲與 Boss 有額外破甲傷。</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="howto-section">
+              <h2>3. 快捷鍵</h2>
+              <p class="howto-keys"><strong>Space</strong> 暫停／繼續 · <strong>1 / 2</strong> 切換倍速 · <strong>Esc</strong> 取消選取或關閉視窗</p>
+            </div>
+          </div>
+
+          <form method="dialog" class="modal-footer">
+            <button type="submit" value="close" class="wood-cta wood-cta-green" autofocus>明白，返去開戰！</button>
+          </form>
+        </div>
+      </dialog>
+
+      <!-- NATIVE <dialog>: Machine Handbook & Pilot Roster (12 Pilots & Elemental Chart) -->
+      <dialog id="dialog-handbook" class="wood-dialog wood-dialog-wide" closedby="any" aria-labelledby="handbook-title">
+        <div class="wood-modal-card">
+          <div class="modal-ribbon">
+            <h1 id="handbook-title">📖 機甲圖鑑與屬性相克</h1>
+          </div>
+          <div class="howto-body">
+            <div class="howto-section">
+              <h2>五行屬性循環相克（克制傷 ×1.5 ｜ 被克傷 ×0.75）</h2>
+              <div class="element-cycle-box">
+                <div class="element-tag tag-fire">🔥 火</div> →
+                <div class="element-tag tag-nature">🌿 自然</div> →
+                <div class="element-tag tag-thunder">⚡ 雷</div> →
+                <div class="element-tag tag-ice">❄️ 冰</div> →
+                <div class="element-tag tag-fire">🔥 火</div>
+                <div class="element-special-note">💧 水克火 ｜ 🌿 自然克水</div>
+              </div>
+            </div>
+
+            <div class="howto-section">
+              <h2>聯盟 12 機師作戰檔案（首發 4 位已解鎖 ＋ 8 位新機師）</h2>
+              <div class="handbook-roster-list">
+                <div class="handbook-item">
+                  <img src="./assets/ui/badge-hamster.png" alt="倉鼠" class="handbook-icon" />
+                  <div><strong>倉鼠（自然 · 單體）</strong>：連射機槍，平價高頻，暴擊加成。</div>
+                </div>
+                <div class="handbook-item">
+                  <img src="./assets/ui/badge-penguin.png" alt="企鵝" class="handbook-icon" />
+                  <div><strong>企鵝（冰 · 控制）</strong>：冰凍減速塔，凍結敵人 40%，克制突擊蜂。</div>
+                </div>
+                <div class="handbook-item">
+                  <img src="./assets/ui/badge-redpanda.png" alt="小熊貓" class="handbook-icon" />
+                  <div><strong>小熊貓（自然 · 範圍）</strong>：葉刃迴旋範圍割草，清群怪利器。</div>
+                </div>
+                <div class="handbook-item">
+                  <img src="./assets/ui/badge-rabbit.png" alt="白兔" class="handbook-icon" />
+                  <div><strong>白兔（雷 · 單體）</strong>：超遠程充能重炮，對 Boss 破甲加傷。</div>
+                </div>
+                <div class="handbook-item item-concept">
+                  <span class="concept-badge">第2章</span>
+                  <div><strong>貓頭鷹（冰 · 輔助）</strong>：偵察擴大射程＋識破隱形。</div>
+                </div>
+                <div class="handbook-item item-concept">
+                  <span class="concept-badge">第2章</span>
+                  <div><strong>小熊（火 · 範圍）</strong>：火焰榴彈炮，高溫燃燒持續傷害。</div>
+                </div>
+                <div class="handbook-item item-concept">
+                  <span class="concept-badge">第3章</span>
+                  <div><strong>青蛙（水 · 控制）</strong>：長舌拉扯＋減速＋濕潤（導電加傷）。</div>
+                </div>
+                <div class="handbook-item item-concept">
+                  <span class="concept-badge">Boss碎片</span>
+                  <div><strong>狐狸（火 · 單體）</strong>：狐火狙擊，超長射程精準刺殺。</div>
+                </div>
+                <div class="handbook-item item-concept">
+                  <span class="concept-badge">Boss碎片</span>
+                  <div><strong>馴鹿（冰 · 輔助）</strong>：極地攻速光環，周圍機甲攻速 +25%。</div>
+                </div>
+                <div class="handbook-item item-concept">
+                  <span class="concept-badge">全3星</span>
+                  <div><strong>松鼠（自然 · 輔助）</strong>：橡果資源掉落，擊殺額外生金幣。</div>
+                </div>
+                <div class="handbook-item item-concept">
+                  <span class="concept-badge">無盡20波</span>
+                  <div><strong>蝙蝠（雷 · 控制）</strong>：超聲波範圍眩暈，飛行兵剋星。</div>
+                </div>
+                <div class="handbook-item item-concept">
+                  <span class="concept-badge">活動限定</span>
+                  <div><strong>海豹（水 · 範圍）</strong>：高壓冰水噴灑，大範圍濕潤減速。</div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <form method="dialog" class="modal-footer">
+            <button type="submit" value="close" class="wood-cta wood-cta-green" autofocus>關閉</button>
+          </form>
+        </div>
+      </dialog>
+
+      <!-- NATIVE <dialog>: Check-in Mailbox -->
+      <dialog id="dialog-checkin" class="wood-dialog" closedby="any" aria-labelledby="checkin-title">
+        <div class="wood-modal-card">
+          <div class="modal-ribbon">
+            <h1 id="checkin-title">📬 每日簽到信箱</h1>
+          </div>
+          <div class="howto-body" style="text-align: center;">
+            <p>樹屋信箱每日送上補給物資！記得每日返嚟領取寶石與齒輪！</p>
+            <div class="checkin-grid">
+              <div class="checkin-day done"><span>Day 1</span><strong>+20 寶石</strong></div>
+              <div class="checkin-day done"><span>Day 2</span><strong>+25 寶石</strong></div>
+              <div class="checkin-day today"><span>Day 3</span><strong>+30 寶石</strong></div>
+              <div class="checkin-day"><span>Day 4</span><strong>+35 寶石</strong></div>
+              <div class="checkin-day"><span>Day 5</span><strong>+40 寶石</strong></div>
+              <div class="checkin-day"><span>Day 6</span><strong>+50 寶石</strong></div>
+              <div class="checkin-day epic"><span>Day 7</span><strong>稀有零件</strong></div>
+            </div>
+            <div id="checkin-claim-area" style="margin-top: 16px;">
+              <button id="btn-claim-checkin" type="button" class="wood-cta wood-cta-green">立即領取今日獎勵</button>
+              <div id="checkin-status-msg" class="checkin-msg hidden"></div>
+            </div>
+          </div>
+          <form method="dialog" class="modal-footer">
+            <button type="submit" value="close" class="wood-cta wood-cta-cream" autofocus>關閉</button>
+          </form>
+        </div>
+      </dialog>
+
+      <!-- NATIVE <dialog>: Missions Board -->
+      <dialog id="dialog-missions" class="wood-dialog" closedby="any" aria-labelledby="missions-title">
+        <div class="wood-modal-card">
+          <div class="modal-ribbon">
+            <h1 id="missions-title">📋 每日作戰任務</h1>
+          </div>
+          <div class="howto-body">
+            <div class="mission-item">
+              <div class="mission-info">
+                <strong>🌲 林間小巡（完成 1 場守城）</strong>
+                <small>獎勵：+15 寶石 · +20 齒輪</small>
+              </div>
+              <span class="mission-status">進行中 (0/1)</span>
+            </div>
+            <div class="mission-item">
+              <div class="mission-info">
+                <strong>🤖 機械清理者（擊倒 20 隻發條兵）</strong>
+                <small>獎勵：+25 寶石 · +30 齒輪</small>
+              </div>
+              <span class="mission-status">進行中 (0/20)</span>
+            </div>
+            <div class="mission-item">
+              <div class="mission-info">
+                <strong>🛠️ 機甲調試（在養成工坊升級 1 次機師）</strong>
+                <small>獎勵：+20 寶石 · +15 齒輪</small>
+              </div>
+              <span class="mission-status">進行中 (0/1)</span>
+            </div>
+          </div>
+          <form method="dialog" class="modal-footer">
+            <button type="submit" value="close" class="wood-cta wood-cta-green" autofocus>返回大廳</button>
+          </form>
+        </div>
+      </dialog>
+
+      <!-- NATIVE <dialog>: Victory / Defeat Settlement Modal -->
+      <dialog id="dialog-outcome" class="wood-dialog" closedby="none" aria-labelledby="outcome-title">
+        <div class="wood-modal-card outcome-card">
+          <div class="modal-ribbon">
+            <h1 id="outcome-title">守城大勝！</h1>
+          </div>
+
+          <div id="outcome-stars" class="outcome-stars" aria-label="過關星級評分"></div>
+          <p id="outcome-desc" class="outcome-desc">成功守護黃昏森林樹屋與發光橡果核心！</p>
+
+          <div class="outcome-stats">
+            <div class="outcome-stat-box">
+              <span>剩餘核心血量</span>
+              <strong id="out-lives" class="tabular">20 / 20</strong>
+            </div>
+            <div class="outcome-stat-box">
+              <span>擊敗機械人</span>
+              <strong id="out-kills" class="tabular">0</strong>
+            </div>
+            <div class="outcome-stat-box">
+              <span>總輸出傷害</span>
+              <strong id="out-dmg" class="tabular">0</strong>
+            </div>
+          </div>
+
+          <div id="outcome-rewards" class="outcome-rewards"></div>
+
+          <div class="modal-btn-row">
+            <button id="btn-outcome-retry" type="button" class="wood-cta wood-cta-green wood-cta-sm" autofocus>再玩一次</button>
+            <button id="btn-outcome-stages" type="button" class="wood-cta wood-cta-orange wood-cta-sm">返回選關</button>
+            <button id="btn-outcome-nurture" type="button" class="wood-cta wood-cta-cream wood-cta-sm">養成工坊</button>
+            <button id="btn-outcome-title" type="button" class="wood-cta wood-cta-cream wood-cta-sm">返回大廳</button>
+          </div>
+        </div>
+      </dialog>
     </div>
-
-    <!-- NATIVE <dialog>: Settings Modal (Gear Menu — Wooden Frame Style D) -->
-    <dialog id="dialog-settings" class="wood-dialog" closedby="any" aria-labelledby="settings-title">
-      <div class="wood-modal-card">
-        <div class="modal-ribbon">
-          <h1 id="settings-title">系統設定</h1>
-        </div>
-
-        <div class="settings-list">
-          <div class="setting-row">
-            <div class="setting-text">
-              <span class="setting-name">戰鬥與介面音效</span>
-              <span class="setting-sub">發炮、結冰、葉刃與木頭按鈕音效</span>
-            </div>
-            <button id="toggle-sfx" type="button" class="wood-toggle is-on" aria-pressed="true">開啟</button>
-          </div>
-
-          <div class="setting-row">
-            <div class="setting-text">
-              <span class="setting-name">森林背景音樂</span>
-              <span class="setting-sub">柔和故事書木琴配樂</span>
-            </div>
-            <button id="toggle-bgm" type="button" class="wood-toggle is-on" aria-pressed="true">開啟</button>
-          </div>
-
-          <div class="cloud-account-box" aria-live="polite">
-            <div class="cloud-account-head">
-              <span class="setting-name">帳號與雲端存檔</span>
-              <span id="cloud-status-badge" class="cloud-badge">訪客本機存檔</span>
-            </div>
-            <p id="cloud-account-desc" class="setting-sub">
-              目前免登入即玩，進度自動存於本機；可選 Google 登入跨裝置同步雲端進度（唔會洗走現有訪客進度）。
-            </p>
-            <p id="cloud-error-msg" class="cloud-error hidden" role="alert"></p>
-            <a
-              id="cloud-open-browser-link"
-              class="cloud-fallback-link hidden"
-              href="#"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              喺獨立瀏覽器分頁開啟登入 →
-            </a>
-            <div class="cloud-btn-row">
-              <button id="btn-cloud-signin" type="button" class="wood-cta wood-cta-green wood-cta-sm">
-                Google 登入並雲端同步
-              </button>
-              <button id="btn-cloud-sync" type="button" class="wood-cta wood-cta-orange wood-cta-sm hidden">
-                立即同步
-              </button>
-              <button id="btn-cloud-signout" type="button" class="wood-cta wood-cta-cream wood-cta-sm hidden">
-                登出（返訪客模式）
-              </button>
-            </div>
-          </div>
-
-          <div class="music-credits-box" aria-label="音樂授權與鳴謝">
-            <div class="music-credits-head">
-              <span class="setting-name">🎵 背景音樂授權與鳴謝（CC BY 4.0）</span>
-            </div>
-            <p class="setting-sub music-credits-text">
-              • 主介面／養成：<strong>Carefree</strong> — Kevin MacLeod (incompetech.com)<br/>
-              • 戰鬥守城：<strong>Scheming Weasel (faster version)</strong> — Kevin MacLeod (incompetech.com)<br/>
-              • 第 10 波 BOSS 戰：<strong>Clash Defiant</strong> — Kevin MacLeod (incompetech.com)<br/>
-              Licensed under Creative Commons: By Attribution 4.0 License.
-            </p>
-          </div>
-
-          <div class="music-credits-box" aria-label="遊玩數據與留存">
-            <div class="music-credits-head">
-              <span class="setting-name">📊 本機匿名統計（§18 留存指標）</span>
-            </div>
-            <p id="stats-summary-text" class="setting-sub music-credits-text" style="font-family: monospace; white-space: pre-line; font-size: 11px;">
-              載入中...
-            </p>
-          </div>
-        </div>
-
-        <div id="settings-ingame-actions" class="modal-btn-stack">
-          <button id="btn-settings-restart" type="button" class="wood-cta wood-cta-orange">重新開始本關</button>
-          <button id="btn-settings-exit" type="button" class="wood-cta wood-cta-red">退出遊戲（返回標題）</button>
-        </div>
-
-        <form method="dialog" class="modal-footer">
-          <button type="submit" value="close" class="wood-cta wood-cta-green" autofocus>返回</button>
-        </form>
-      </div>
-    </dialog>
-
-    <!-- NATIVE <dialog>: Dedicated How-to-Play Manual (Accessible ONLY from Title Screen) -->
-    <dialog id="dialog-howto" class="wood-dialog wood-dialog-wide" closedby="any" aria-labelledby="howto-title">
-      <div class="wood-modal-card">
-        <div class="modal-ribbon">
-          <h1 id="howto-title">《萌甲大聯盟》玩法指南</h1>
-        </div>
-
-        <div class="howto-body">
-          <div class="title-wood-plate" style="margin: 0 auto 14px auto; font-size: 13px; text-align: center; max-width: 320px;">
-            🌲 動物機甲題材 ✕ 純粹策略唔賣戰力
-          </div>
-          <div class="howto-section">
-            <h2>1. 基本守城玩法</h2>
-            <ul>
-              <li>點擊森林地圖上嘅 <strong>12 個樹樁</strong>，揀選動物機甲進駐守衛。</li>
-              <li>點擊已起嘅塔可以睇清 <strong>攻擊力（升級前 → 後）、射程、射速與技能</strong>，升級至 <strong>3 段進化</strong>（外形與火力大幅強化）或以 <strong>70%</strong> 價錢賣出。</li>
-              <li>按右上角「<strong>開始波次</strong>」迎戰共 <strong>10 波</strong> 上鏈機械人，守住樹屋發光橡果核心（<strong>20 血量</strong>）；第 7 波起右路木橋會出現夾擊，第 10 波將迎戰<strong>巨型四腳機械王</strong>！</li>
-            </ul>
-          </div>
-
-          <div class="howto-section">
-            <h2>2. 四位機師特色</h2>
-            <div class="howto-tower-grid">
-              <div class="howto-item">
-                <img src="./assets/ui/badge-hamster.png" alt="倉鼠" />
-                <div><strong>倉鼠連射炮（70金）</strong><br />平價高速連射，進階後附帶暴擊火花。</div>
-              </div>
-              <div class="howto-item">
-                <img src="./assets/ui/badge-penguin.png" alt="企鵝" />
-                <div><strong>企鵝冰晶炮（95金）</strong><br />命中結冰變藍大幅減速 35%–55%，剋制快車。</div>
-              </div>
-              <div class="howto-item">
-                <img src="./assets/ui/badge-redpanda.png" alt="小熊貓" />
-                <div><strong>小熊貓葉刃機（115金）</strong><br />旋轉葉刃大範圍群傷，清怪群必備。</div>
-              </div>
-              <div class="howto-item">
-                <img src="./assets/ui/badge-rabbit.png" alt="白兔" />
-                <div><strong>白兔花炮機（135金）</strong><br />超遠程蓄力櫻花重炮，對厚甲與 Boss 有額外破甲傷。</div>
-              </div>
-            </div>
-          </div>
-
-          <div class="howto-section">
-            <h2>3. 快捷鍵</h2>
-            <p class="howto-keys"><strong>Space</strong> 暫停／繼續 · <strong>1 / 2</strong> 切換倍速 · <strong>Esc</strong> 取消選取或關閉視窗</p>
-          </div>
-        </div>
-
-        <form method="dialog" class="modal-footer">
-          <button type="submit" value="close" class="wood-cta wood-cta-green" autofocus>明白，返去開戰！</button>
-        </form>
-      </div>
-    </dialog>
-
-    <!-- NATIVE <dialog>: Victory / Defeat Settlement Modal -->
-    <dialog id="dialog-outcome" class="wood-dialog" closedby="none" aria-labelledby="outcome-title">
-      <div class="wood-modal-card outcome-card">
-        <div class="modal-ribbon">
-          <h1 id="outcome-title">守城大勝！</h1>
-        </div>
-
-        <div id="outcome-stars" class="outcome-stars" aria-label="過關星級評分"></div>
-        <p id="outcome-desc" class="outcome-desc">成功守護黃昏森林樹屋與發光橡果核心！</p>
-
-        <div class="outcome-stats">
-          <div class="outcome-stat-box">
-            <span>剩餘核心血量</span>
-            <strong id="out-lives" class="tabular">20 / 20</strong>
-          </div>
-          <div class="outcome-stat-box">
-            <span>擊敗機械人</span>
-            <strong id="out-kills" class="tabular">0</strong>
-          </div>
-          <div class="outcome-stat-box">
-            <span>總輸出傷害</span>
-            <strong id="out-dmg" class="tabular">0</strong>
-          </div>
-        </div>
-
-        <div id="outcome-rewards" class="outcome-rewards"></div>
-
-        <div class="modal-btn-row">
-          <button id="btn-outcome-retry" type="button" class="wood-cta wood-cta-green wood-cta-sm" autofocus>再玩一次</button>
-          <button id="btn-outcome-nurture" type="button" class="wood-cta wood-cta-orange wood-cta-sm">前往養成工坊</button>
-          <button id="btn-outcome-title" type="button" class="wood-cta wood-cta-cream wood-cta-sm">返回標題</button>
-        </div>
-      </div>
-    </dialog>
 
     <script type="module" src="/src/main.ts"></script>
   </body>
