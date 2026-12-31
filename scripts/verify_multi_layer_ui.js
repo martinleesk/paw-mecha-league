@@ -55,6 +55,8 @@ function runValidation() {
     'btn-lobby-shop',
     'btn-lobby-checkin',
     'btn-lobby-missions',
+    'checkin-red-dot',
+    'missions-red-dot',
     'btn-lobby-back-title',
   ];
 
@@ -63,7 +65,15 @@ function runValidation() {
       throw new Error(`FAIL: Missing Lobby element #${id}`);
     }
   }
-  console.log('✅ PASS: §19 補 3/4/5 大廳 v5（6大樹屋場景入口＋自選機師舞台＋右上活動位）全部 DOM 元素齊全！');
+
+  // Verify settings uses Sliders icon and NOT gear image
+  if (html.includes('class="sliders-icon"') && !html.includes('btn-settings.png')) {
+    console.log('✅ PASS: §19 設定按鈕已更換為 Sliders 符號，徹底杜絕齒輪貨幣混淆！');
+  } else {
+    throw new Error('FAIL: Settings button still using gear image!');
+  }
+
+  console.log('✅ PASS: §19 補 3/4/5 大廳 v5（6大樹屋場景入口＋自選機師舞台＋右上活動位＋紅點通知）全部 DOM 元素齊全！');
 
   // 4. Verify Chapter Select elements
   const chapterRequiredIds = [
@@ -85,7 +95,7 @@ function runValidation() {
   }
   console.log('✅ PASS: §19 補 9/10 章節選擇 v3（4大章節徽章＋左下橫排雙模式＋無虛線框）DOM 驗證通過！');
 
-  // 5. Verify Stage Select elements
+  // 5. Verify Stage Select elements & Boss Aura Layer
   const stageRequiredIds = [
     'stage-screen',
     'btn-stage-back-chapter',
@@ -104,7 +114,14 @@ function runValidation() {
       throw new Error(`FAIL: Missing Stage element #${id}`);
     }
   }
-  console.log('✅ PASS: §19 補 10 關卡選擇 v4（S形石路軌道＋10關圓碟節點＋選關資訊抽屜）DOM 驗證通過！');
+
+  if (css.includes('.boss-aura-layer') && mainTs.includes('boss-aura-layer') && css.includes('bossAuraPulse')) {
+    console.log('✅ PASS: §19 補 11 關卡選擇 v38（BOSS 獨立紅紫魔氣動畫特效層、慢脈動、向上煙絲火星）配置正確！');
+  } else {
+    throw new Error('FAIL: Boss aura layer missing in CSS or main.ts!');
+  }
+
+  console.log('✅ PASS: §19 補 10/11 關卡選擇 v38（S形石路軌道＋恆常3星槽＋BOSS魔氣獨立層＋選關資訊抽屜）DOM 驗證通過！');
 
   // 6. Verify Progression Store Logic Simulation
   console.log('\n=== PROGRESSION LOGIC SIMULATION ===');

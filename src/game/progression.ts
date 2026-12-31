@@ -78,6 +78,11 @@ export function getDeviceStorageKey(): string {
   return `paw-mecha-profile_${devId}`;
 }
 
+export const LEGACY_STORAGE_KEYS = [
+  'paw-mecha-league-profile-v2',
+  'animal-mecha-td-profile-v2',
+] as const;
+
 function createInitialProfile(): SaveProfile {
   return {
     version: 2,
@@ -142,7 +147,64 @@ class ProgressionStore {
   private load(): SaveProfile {
     try {
       const key = getDeviceStorageKey();
-      const raw = localStorage.getItem(key);
+      let raw = localStorage.getItem(key);
+      let needsMigration = false;
+
+      // 1. If device-specific save exists, verify if it's an unplayed starter
+      // while an older legacy key contains actual earned player progress.
+      if (raw) {
+        try {
+          const current = JSON.parse(raw) as SaveProfile;
+          const isUntouchedStarter =
+            current &&
+            current.battlesWon === 0 &&
+            current.treehouseLevel === 1 &&
+            current.bestStarsCh1 === 0 &&
+            (!current.stageStarsCh1 || Object.keys(current.stageStarsCh1).length === 0);
+
+          if (isUntouchedStarter) {
+            for (const legKey of LEGACY_STORAGE_KEYS) {
+              const legRaw = localStorage.getItem(legKey);
+              if (legRaw) {
+                try {
+                  const legacy = JSON.parse(legRaw) as SaveProfile;
+                  if (
+                    legacy &&
+                    legacy.version === 2 &&
+                    (legacy.battlesWon > 0 ||
+                      legacy.treehouseLevel > 1 ||
+                      legacy.bestStarsCh1 > 0 ||
+                      (legacy.stageStarsCh1 && Object.keys(legacy.stageStarsCh1).length > 0) ||
+                      legacy.gems > 165 ||
+                      legacy.gears > 150)
+                  ) {
+                    raw = legRaw;
+                    needsMigration = true;
+                    break;
+                  }
+                } catch {
+                  // ignore parse error
+                }
+              }
+            }
+          }
+        } catch {
+          raw = null;
+        }
+      }
+
+      // 2. Dual-read fallback: If no device key exists at all, read from legacy keys
+      if (!raw) {
+        for (const legKey of LEGACY_STORAGE_KEYS) {
+          const legRaw = localStorage.getItem(legKey);
+          if (legRaw) {
+            raw = legRaw;
+            needsMigration = true;
+            break;
+          }
+        }
+      }
+
       if (!raw) return createInitialProfile();
       const parsed = JSON.parse(raw) as SaveProfile;
       if (!parsed || parsed.version !== 2 || !parsed.pilots) {
@@ -157,6 +219,17 @@ class ProgressionStore {
       if (parsed.bestStarsCh1 > 0 && !parsed.stageStarsCh1[1]) {
         parsed.stageStarsCh1[1] = parsed.bestStarsCh1;
       }
+
+      // Auto-migrate to current device storage key
+      if (needsMigration) {
+        try {
+          localStorage.setItem(key, JSON.stringify(parsed));
+          console.info(`[Progression] Dual-read fallback: automatically migrated legacy progress to ${key}`);
+        } catch {
+          // ignore storage error
+        }
+      }
+
       return parsed;
     } catch {
       return createInitialProfile();
@@ -165,7 +238,10 @@ class ProgressionStore {
 
   private persistLocal(): void {
     try {
-      localStorage.setItem(getDeviceStorageKey(), JSON.stringify(this.profile));
+      const key = getDeviceStorageKey();
+      localStorage.setItem(key, JSON.stringify(this.profile));
+      // Dual-write fallback: also preserve updated profile into primary legacy key
+      localStorage.setItem('paw-mecha-league-profile-v2', JSON.stringify(this.profile));
     } catch {
       // Ignore storage quota / private mode errors gracefully
     }

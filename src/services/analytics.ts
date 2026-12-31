@@ -104,15 +104,15 @@ class AnalyticsService {
       }
     }
 
-    // 留存計算：相較於 firstSessionTime
+    // 留存計算：相較於 firstSessionTime（與狀態卡及 §18 規範嚴格對齊）
     const elapsed = now - this.metrics.firstSessionTime;
     
-    // D1 回訪窗口：20小時 至 48小時
-    if (elapsed >= 20 * ONE_HOUR_MS && elapsed <= 48 * ONE_HOUR_MS) {
+    // D1 回訪窗口：24小時 至 48小時（翌日回訪）
+    if (elapsed >= 24 * ONE_HOUR_MS && elapsed <= 48 * ONE_HOUR_MS) {
       this.metrics.d1Returned = true;
     }
-    // D7 回訪窗口：6天 至 8天
-    if (elapsed >= 6 * ONE_DAY_MS && elapsed <= 8 * ONE_DAY_MS) {
+    // D7 回訪窗口：7天 至 14天（第七日回訪窗口）
+    if (elapsed >= 7 * ONE_DAY_MS && elapsed <= 14 * ONE_DAY_MS) {
       this.metrics.d7Returned = true;
     }
 
@@ -130,6 +130,29 @@ class AnalyticsService {
       this.metrics.bestStarsCh1 = Math.max(this.metrics.bestStarsCh1, stars);
       this.saveMetrics();
     }
+  }
+
+  /**
+   * 導出中央遙測上傳數據包（零個人資料、純匿名指標）
+   * 供後端聚合端點或 Firestore 匿名集合接收
+   */
+  public exportCentralTelemetryPayload(deviceId: string): Record<string, unknown> {
+    return {
+      deviceId,
+      schemaVersion: this.metrics.version,
+      firstSeen: new Date(this.metrics.firstSessionTime).toISOString(),
+      lastActive: new Date(this.metrics.lastSessionTime).toISOString(),
+      metrics: {
+        totalSessions: this.metrics.totalSessions,
+        gamesStarted: this.metrics.gamesStarted,
+        stageClearsCh1: this.metrics.stageClearsCh1,
+        bestStarsCh1: this.metrics.bestStarsCh1,
+        d1Returned: this.metrics.d1Returned,
+        d7Returned: this.metrics.d7Returned,
+        activeDaysCount: this.metrics.activeDays.length,
+      },
+      exportedAt: new Date().toISOString(),
+    };
   }
 
   public getMetrics(): Readonly<AnonymousMetrics> {

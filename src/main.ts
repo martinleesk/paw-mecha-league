@@ -236,6 +236,12 @@ async function bootstrap(): Promise<void> {
 
     const devId = progressionStore.getDeviceId();
     lobbyDeviceTag.textContent = `本機獨立（${devId.slice(0, 8)}...）`;
+
+    const today = new Date().toISOString().slice(0, 10);
+    const checkinDot = $('checkin-red-dot');
+    if (checkinDot) {
+      checkinDot.classList.toggle('hidden', prof.lastCheckinDate === today);
+    }
   }
 
   function triggerPilotSpeech(): void {
@@ -288,7 +294,8 @@ async function bootstrap(): Promise<void> {
         nodeEl.classList.add('stage-node-locked');
       } else if (stars > 0) {
         nodeEl.classList.add('stage-node-cleared');
-      } else if (isCurrent) {
+      }
+      if (isCurrent) {
         nodeEl.classList.add('stage-node-current');
       }
 
@@ -296,24 +303,38 @@ async function bootstrap(): Promise<void> {
         nodeEl.classList.add('stage-node-boss');
       }
 
-      let starsHtml = '';
-      if (isUnlocked && stars > 0) {
-        starsHtml = `
-          <div class="stage-node-stars">
-            ${Array.from({ length: 3 })
-              .map((_, i) => `<img src="./assets/ui/${i < stars ? 'star-filled' : 'star-empty'}.png" alt="" />`)
-              .join('')}
+      // 恆常顯示 3 個星槽（已通關為金色，未通關為灰色空心，與頂部 30 星一致）
+      const starsHtml = `
+        <div class="stage-node-stars">
+          ${Array.from({ length: 3 })
+            .map((_, i) => `<img src="./assets/ui/${i < stars ? 'star-filled' : 'star-empty'}.png" alt="" />`)
+            .join('')}
+        </div>
+      `;
+
+      if (st.boss) {
+        // §19 補 11: BOSS 牌大一號木牌＋銅齒輪＋皇冠（無編號、無 BOSS 字牌）＋獨立紅紫魔氣特效層
+        nodeEl.innerHTML = `
+          <div class="boss-aura-layer" aria-hidden="true">
+            <span class="aura-smoke aura-smoke-1"></span>
+            <span class="aura-smoke aura-smoke-2"></span>
+            <span class="aura-spark"></span>
           </div>
+          <div class="stage-node-disc boss-disc" aria-label="第 10 關 BOSS 戰">
+            <span class="boss-gear-ring">⚙️</span>
+            <span class="boss-crown-icon">👑</span>
+          </div>
+          ${starsHtml}
+        `;
+      } else {
+        nodeEl.innerHTML = `
+          <div class="stage-node-disc" aria-label="第 ${st.num} 關">
+            ${st.num}
+          </div>
+          ${starsHtml}
+          <span class="stage-node-label">第 ${st.num} 關</span>
         `;
       }
-
-      nodeEl.innerHTML = `
-        <div class="stage-node-disc" aria-label="關卡 ${st.num}">
-          ${st.boss ? '👑' : st.num}
-        </div>
-        ${starsHtml}
-        <span class="stage-node-label">${st.boss ? 'BOSS' : `第 ${st.num} 關`}</span>
-      `;
 
       nodeEl.addEventListener('click', () => {
         soundEngine.playWoodTap();
