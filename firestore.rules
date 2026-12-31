@@ -74,6 +74,16 @@ service cloud.firestore {
         && isValidPilotEntry(pilots.rabbit);
     }
 
+    function isValidEquippedSkinsMap(skins) {
+      return skins is map
+        && skins.size() <= 4
+        && skins.keys().hasOnly(['hamster', 'penguin', 'redpanda', 'rabbit'])
+        && (!('hamster' in skins) || (skins.hamster is string && skins.hamster.size() <= 64))
+        && (!('penguin' in skins) || (skins.penguin is string && skins.penguin.size() <= 64))
+        && (!('redpanda' in skins) || (skins.redpanda is string && skins.redpanda.size() <= 64))
+        && (!('rabbit' in skins) || (skins.rabbit is string && skins.rabbit.size() <= 64));
+    }
+
     function isValidPlayerSave(data, userId) {
       return data.keys().hasAll([
           'ownerId', 'version', 'gems', 'gears', 'treehouseLevel',
@@ -83,7 +93,8 @@ service cloud.firestore {
         && data.keys().hasOnly([
           'ownerId', 'version', 'gems', 'gears', 'treehouseLevel',
           'pilots', 'parts', 'battlesWon', 'bestStarsCh1', 'nextPartSeq',
-          'sfxEnabled', 'bgmEnabled', 'updatedAt', 'createdAt', 'syncedAt'
+          'sfxEnabled', 'bgmEnabled', 'updatedAt', 'createdAt', 'syncedAt',
+          'playerName', 'gachaPityCount', 'ownedCards', 'activeLobbyPilot', 'equippedSkins'
         ])
         && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128 && data.ownerId == userId
         && data.version is int && data.version == 2
@@ -99,7 +110,12 @@ service cloud.firestore {
         && data.bgmEnabled is bool
         && data.updatedAt is int && data.updatedAt > 0
         && data.createdAt is timestamp
-        && data.syncedAt is timestamp;
+        && data.syncedAt is timestamp
+        && (!('playerName' in data) || (data.playerName is string && data.playerName.size() >= 2 && data.playerName.size() <= 8))
+        && (!('gachaPityCount' in data) || (data.gachaPityCount is int && data.gachaPityCount >= 0 && data.gachaPityCount <= 30))
+        && (!('ownedCards' in data) || (data.ownedCards is list && data.ownedCards.size() <= 100))
+        && (!('activeLobbyPilot' in data) || (data.activeLobbyPilot is string && data.activeLobbyPilot in ['hamster', 'penguin', 'redpanda', 'rabbit']))
+        && (!('equippedSkins' in data) || isValidEquippedSkinsMap(data.equippedSkins));
     }
 
     // Telemetry Events (§18 Scheme A - Approved by Lee 2026-12-31 18:07)

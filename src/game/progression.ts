@@ -37,6 +37,7 @@ export interface SaveProfile {
   playerName?: string;
   gachaPityCount?: number;
   ownedCards?: string[];
+  equippedSkins?: Partial<Record<TowerType, string>>;
   activeLobbyPilot?: TowerType;
   unlockedStageCh1?: number; // 1..10
   stageStarsCh1?: Record<number, number>; // stage num -> stars 1..3
@@ -45,6 +46,25 @@ export interface SaveProfile {
   dailyGearExchangeCount?: number;
   updatedAt?: number;
 }
+
+export interface PilotSkinDef {
+  id: string;
+  name: string;
+  pilotType: TowerType;
+  tier: 'epic' | 'rare' | 'default';
+  avatar: string;
+}
+
+export const PILOT_SKINS: Record<string, PilotSkinDef> = {
+  skin_hamster_golden: { id: 'skin_hamster_golden', name: '金秋倉鼠（史詩）', pilotType: 'hamster', tier: 'epic', avatar: './assets/ui/badge-hamster.png' },
+  skin_hamster_haste: { id: 'skin_hamster_haste', name: '疾速齒輪倉鼠（稀有）', pilotType: 'hamster', tier: 'rare', avatar: './assets/ui/badge-hamster.png' },
+  skin_penguin_aurora: { id: 'skin_penguin_aurora', name: '極光企鵝（史詩）', pilotType: 'penguin', tier: 'epic', avatar: './assets/ui/badge-penguin.png' },
+  skin_penguin_frost: { id: 'skin_penguin_frost', name: '極寒冰晶企鵝（稀有）', pilotType: 'penguin', tier: 'rare', avatar: './assets/ui/badge-penguin.png' },
+  skin_redpanda_sakura: { id: 'skin_redpanda_sakura', name: '夜櫻小熊貓（史詩）', pilotType: 'redpanda', tier: 'epic', avatar: './assets/ui/badge-redpanda.png' },
+  skin_redpanda_blade: { id: 'skin_redpanda_blade', name: '旋刃小熊貓（稀有）', pilotType: 'redpanda', tier: 'rare', avatar: './assets/ui/badge-redpanda.png' },
+  skin_rabbit_moon: { id: 'skin_rabbit_moon', name: '月宮白兔（史詩）', pilotType: 'rabbit', tier: 'epic', avatar: './assets/ui/badge-rabbit.png' },
+  skin_rabbit_cannon: { id: 'skin_rabbit_cannon', name: '破甲重炮白兔（稀有）', pilotType: 'rabbit', tier: 'rare', avatar: './assets/ui/badge-rabbit.png' },
+};
 
 export interface EffectiveTowerStats extends TowerLevelStats {
   baseDamage: number;
@@ -110,6 +130,10 @@ function createInitialProfile(): SaveProfile {
     battlesWon: 0,
     bestStarsCh1: 0,
     nextPartSeq: 5,
+    playerName: '聯盟守衛長',
+    gachaPityCount: 0,
+    ownedCards: ['pilot_hamster_base', 'pilot_penguin_base'],
+    equippedSkins: {},
     activeLobbyPilot: 'hamster',
     unlockedStageCh1: 1,
     stageStarsCh1: {},
@@ -432,6 +456,50 @@ class ProgressionStore {
 
   public getActiveLobbyPilot(): TowerType {
     return this.profile.activeLobbyPilot || 'hamster';
+  }
+
+  public getEquippedSkin(pilotType: TowerType): string | null {
+    if (!this.profile.equippedSkins) return null;
+    return this.profile.equippedSkins[pilotType] || null;
+  }
+
+  public getEquippedSkinDef(pilotType: TowerType): PilotSkinDef | null {
+    const skinId = this.getEquippedSkin(pilotType);
+    return skinId && PILOT_SKINS[skinId] ? PILOT_SKINS[skinId] : null;
+  }
+
+  public equipSkin(pilotType: TowerType, skinId: string | null): boolean {
+    if (!this.profile.equippedSkins) {
+      this.profile.equippedSkins = {};
+    }
+    if (skinId === null) {
+      delete this.profile.equippedSkins[pilotType];
+      this.save();
+      return true;
+    }
+    const def = PILOT_SKINS[skinId];
+    if (!def || def.pilotType !== pilotType) {
+      return false;
+    }
+    const owned = this.profile.ownedCards || [];
+    if (!owned.includes(skinId)) {
+      return false;
+    }
+    this.profile.equippedSkins[pilotType] = skinId;
+    this.save();
+    return true;
+  }
+
+  public getOwnedSkinsForPilot(pilotType: TowerType): PilotSkinDef[] {
+    const owned = this.profile.ownedCards || [];
+    return Object.values(PILOT_SKINS).filter(
+      (s) => s.pilotType === pilotType && owned.includes(s.id)
+    );
+  }
+
+  public getAllOwnedSkins(): PilotSkinDef[] {
+    const owned = this.profile.ownedCards || [];
+    return Object.values(PILOT_SKINS).filter((s) => owned.includes(s.id));
   }
 
   public getUnlockedStageCh1(): number {

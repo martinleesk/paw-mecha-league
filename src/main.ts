@@ -229,7 +229,12 @@ async function bootstrap(): Promise<void> {
 
     lobbyAvatarImg.src = pilotCfg.pilotPath;
     lobbyPilotImg.src = pilotCfg.pilotPath;
-    lobbyPilotTag.textContent = `${pilotCfg.name} · Lv.${pilotData.level}`;
+    const skinDef = progressionStore.getEquippedSkinDef(activeType);
+    if (skinDef) {
+      lobbyPilotTag.textContent = `${skinDef.name} · Lv.${pilotData.level}`;
+    } else {
+      lobbyPilotTag.textContent = `${pilotCfg.name} · Lv.${pilotData.level}`;
+    }
 
     lobbyGoldVal.textContent = '220';
     lobbyGemsVal.textContent = String(prof.gems);
@@ -267,7 +272,7 @@ async function bootstrap(): Promise<void> {
 
   function syncChapterScreen(): void {
     const totalStars = progressionStore.getTotalStarsCh1();
-    chapterTotalStars.textContent = `總星數：${totalStars} / 120`;
+    chapterTotalStars.textContent = `總星數：${totalStars} / 90`;
     ch1StarsText.textContent = `獲得星數：⭐ ${totalStars} / 30`;
   }
 
@@ -616,6 +621,12 @@ async function bootstrap(): Promise<void> {
     const statBattles = $('stat-battles-won');
     if (statBattles) statBattles.textContent = `${prof.battlesWon || 0} 場`;
 
+    const skinTag = $('profile-skin-tag');
+    const skinDef = progressionStore.getEquippedSkinDef(activeType);
+    if (skinTag) {
+      skinTag.textContent = skinDef ? `造型：${skinDef.name}` : `造型：預設原畫`;
+    }
+
     dialogProfile.showModal();
   }
 
@@ -740,6 +751,40 @@ async function bootstrap(): Promise<void> {
     const activeType = progressionStore.getActiveLobbyPilot();
     const partnerAvatar = $('profile-partner-avatar') as HTMLImageElement;
     if (partnerAvatar) partnerAvatar.src = TOWERS[activeType].pilotPath;
+    const skinTag = $('profile-skin-tag');
+    const newDef = progressionStore.getEquippedSkinDef(activeType);
+    if (skinTag) {
+      skinTag.textContent = newDef ? `造型：${newDef.name}` : `造型：預設原畫`;
+    }
+  });
+
+  $('btn-profile-equip-skin')?.addEventListener('click', () => {
+    soundEngine.playWoodTap();
+    const activeType = progressionStore.getActiveLobbyPilot();
+    const ownedSkins = progressionStore.getOwnedSkinsForPilot(activeType);
+    if (ownedSkins.length === 0) {
+      alert(`目前未擁有【${TOWERS[activeType].name}】的額外外觀造型！\n快去「補給商店」抽蛋獲取史詩或稀有造型啦！`);
+      return;
+    }
+    const curEquipped = progressionStore.getEquippedSkin(activeType);
+    let nextSkinId: string | null = null;
+    if (!curEquipped) {
+      nextSkinId = ownedSkins[0].id;
+    } else {
+      const curIdx = ownedSkins.findIndex((s) => s.id === curEquipped);
+      if (curIdx >= 0 && curIdx < ownedSkins.length - 1) {
+        nextSkinId = ownedSkins[curIdx + 1].id;
+      } else {
+        nextSkinId = null;
+      }
+    }
+    progressionStore.equipSkin(activeType, nextSkinId);
+    const skinTag = $('profile-skin-tag');
+    const newDef = progressionStore.getEquippedSkinDef(activeType);
+    if (skinTag) {
+      skinTag.textContent = newDef ? `造型：${newDef.name}` : `造型：預設原畫`;
+    }
+    syncLobbyScreen();
   });
 
   $('btn-gacha-single')?.addEventListener('click', () => {

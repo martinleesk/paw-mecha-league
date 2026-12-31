@@ -102,6 +102,22 @@ interface CloudSaveDocument {
   updatedAt: number;
   createdAt: Timestamp;
   syncedAt: Timestamp;
+  playerName?: string;
+  gachaPityCount?: number;
+  ownedCards?: string[];
+  activeLobbyPilot?: string;
+  equippedSkins?: Record<string, string>;
+}
+
+function sanitizeEquippedSkins(raw: unknown): Record<string, string> {
+  if (!raw || typeof raw !== 'object') return {};
+  const out: Record<string, string> = {};
+  for (const [k, v] of Object.entries(raw as Record<string, unknown>)) {
+    if (VALID_TOWERS.has(k) && typeof v === 'string' && v.length <= 64) {
+      out[k] = v;
+    }
+  }
+  return out;
 }
 
 function clampInt(val: unknown, min: number, max: number, fallback: number): number {
@@ -197,6 +213,28 @@ function mergeLocalAndCloud(local: SaveProfile, cloud: CloudSaveDocument): SaveP
   const bestStarsCh1 = Math.max(local.bestStarsCh1, clampInt(cloud.bestStarsCh1, 0, 3, local.bestStarsCh1));
   const nextPartSeq = Math.max(local.nextPartSeq, clampInt(cloud.nextPartSeq, 1, 1000000, local.nextPartSeq));
 
+  const mergedOwnedCards = Array.from(
+    new Set([...(local.ownedCards ?? []), ...(cloud.ownedCards ?? [])])
+  ).slice(0, 100);
+
+  const mergedPity = Math.max(local.gachaPityCount ?? 0, cloud.gachaPityCount ?? 0);
+  const playerName =
+    local.playerName && local.playerName !== '聯盟守衛長'
+      ? local.playerName
+      : cloud.playerName || local.playerName || '聯盟守衛長';
+
+  const mergedEquippedSkins = {
+    ...(cloud.equippedSkins ?? {}),
+    ...(local.equippedSkins ?? {}),
+  };
+
+  const activeLobbyPilot =
+    local.activeLobbyPilot && VALID_TOWERS.has(local.activeLobbyPilot)
+      ? local.activeLobbyPilot
+      : cloud.activeLobbyPilot && VALID_TOWERS.has(cloud.activeLobbyPilot)
+        ? (cloud.activeLobbyPilot as SaveProfile['activeLobbyPilot'])
+        : 'hamster';
+
   return {
     ...local,
     version: 2,
@@ -209,6 +247,11 @@ function mergeLocalAndCloud(local: SaveProfile, cloud: CloudSaveDocument): SaveP
     bestStarsCh1,
     nextPartSeq,
     updatedAt: Math.max(localTs, cloudTs, Date.now()),
+    playerName,
+    gachaPityCount: mergedPity,
+    ownedCards: mergedOwnedCards,
+    equippedSkins: mergedEquippedSkins,
+    activeLobbyPilot,
   };
 }
 
@@ -381,6 +424,15 @@ class CloudSaveController {
         nextPartSeq: clampInt(p.nextPartSeq, 1, 1000000, 5),
         sfxEnabled: Boolean(soundEngine.sfxEnabled),
         bgmEnabled: Boolean(soundEngine.bgmEnabled),
+        playerName: (p.playerName && typeof p.playerName === 'string' && p.playerName.length >= 2 && p.playerName.length <= 8)
+          ? p.playerName
+          : '聯盟守衛長',
+        gachaPityCount: clampInt(p.gachaPityCount ?? 0, 0, 30, 0),
+        ownedCards: (p.ownedCards ?? ['pilot_hamster_base', 'pilot_penguin_base'])
+          .filter((c): c is string => typeof c === 'string' && c.length <= 64)
+          .slice(0, 100),
+        activeLobbyPilot: (p.activeLobbyPilot && VALID_TOWERS.has(p.activeLobbyPilot)) ? p.activeLobbyPilot : 'hamster',
+        equippedSkins: sanitizeEquippedSkins(p.equippedSkins),
         updatedAt: clampInt(p.updatedAt ?? Date.now(), 1, Number.MAX_SAFE_INTEGER, Date.now()),
         createdAt: this.existingCreatedAt ?? serverTimestamp(),
         syncedAt: serverTimestamp(),
