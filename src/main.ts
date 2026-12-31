@@ -135,6 +135,8 @@ async function bootstrap(): Promise<void> {
   const toggleBgm = $('toggle-bgm') as HTMLButtonElement;
   const dialogHowto = $('dialog-howto') as HTMLDialogElement;
   const dialogHandbook = $('dialog-handbook') as HTMLDialogElement;
+  const dialogProfile = $('dialog-profile') as HTMLDialogElement;
+  const dialogShop = $('dialog-shop') as HTMLDialogElement;
   const dialogCheckin = $('dialog-checkin') as HTMLDialogElement;
   const dialogMissions = $('dialog-missions') as HTMLDialogElement;
   const dialogOutcome = $('dialog-outcome') as HTMLDialogElement;
@@ -223,7 +225,7 @@ async function bootstrap(): Promise<void> {
     const pilotData = prof.pilots[activeType];
 
     const curUser = cloudSave.getSnapshot().user;
-    lobbyPlayerName.textContent = curUser ? curUser.displayName : '聯盟守衛長';
+    lobbyPlayerName.textContent = curUser ? curUser.displayName : progressionStore.getPlayerName();
 
     lobbyAvatarImg.src = pilotCfg.pilotPath;
     lobbyPilotImg.src = pilotCfg.pilotPath;
@@ -582,7 +584,74 @@ async function bootstrap(): Promise<void> {
     if (statsEl) {
       statsEl.textContent = analytics.getSummary();
     }
+    const devId = progressionStore.getDeviceId();
+    analytics.syncCentralTelemetry(devId).catch(() => {});
     dialogSettings.showModal();
+  }
+
+  function openProfileModal(): void {
+    soundEngine.playWoodTap();
+    const prof = progressionStore.getProfile();
+    const activeType = progressionStore.getActiveLobbyPilot();
+    const pilotCfg = TOWERS[activeType];
+
+    const partnerAvatar = $('profile-partner-avatar') as HTMLImageElement;
+    if (partnerAvatar) partnerAvatar.src = pilotCfg.pilotPath;
+
+    const cardName = $('profile-card-name');
+    if (cardName) cardName.textContent = progressionStore.getPlayerName();
+
+    const treeTier = $('profile-tree-tier');
+    if (treeTier) treeTier.textContent = `Lv.${prof.treehouseLevel} 樹屋守衛長`;
+
+    const statTotal = $('stat-total-stars');
+    if (statTotal) statTotal.textContent = `${progressionStore.getTotalStarsCh1()} / 120`;
+
+    const statBattles = $('stat-battles-won');
+    if (statBattles) statBattles.textContent = `${prof.battlesWon || 0} 場`;
+
+    dialogProfile.showModal();
+  }
+
+  function openShopModal(): void {
+    soundEngine.playWoodTap();
+    syncShopUI();
+    dialogShop.showModal();
+  }
+
+  function syncShopUI(): void {
+    const pityEl = $('shop-pity-counter');
+    if (pityEl) {
+      pityEl.textContent = `保底進度：${progressionStore.getGachaPityCount()} / 30 抽`;
+    }
+  }
+
+  function renderGachaResults(cards: Array<{
+    id: string;
+    name: string;
+    tier: 'epic' | 'rare' | 'common';
+    isNew: boolean;
+    refundGems: number;
+    avatar: string;
+  }>): void {
+    const area = $('gacha-results-area');
+    const container = $('gacha-cards-container');
+    if (!area || !container) return;
+
+    area.classList.remove('hidden');
+    container.innerHTML = '';
+
+    cards.forEach((c) => {
+      const cardEl = document.createElement('div');
+      cardEl.className = `gacha-card card-${c.tier}`;
+      cardEl.innerHTML = `
+        ${c.isNew ? '<span class="card-badge-new">NEW!</span>' : ''}
+        ${c.refundGems > 0 ? `<span class="card-badge-refund">+${c.refundGems} 💎</span>` : ''}
+        <img src="${c.avatar}" alt="" class="card-thumb" />
+        <span class="card-name">${c.name}</span>
+      `;
+      container.appendChild(cardEl);
+    });
   }
 
   function syncAudioToggles(): void {
@@ -616,8 +685,116 @@ async function bootstrap(): Promise<void> {
   });
 
   // --- LAYER 2: LOBBY EVENTS ---
-  $('lobby-profile-card').addEventListener('click', openSettingsModal);
+  $('lobby-profile-card').addEventListener('click', openProfileModal);
   $('btn-lobby-settings').addEventListener('click', openSettingsModal);
+
+  $('btn-profile-edit-name')?.addEventListener('click', () => {
+    soundEngine.playWoodTap();
+    const cur = progressionStore.getPlayerName();
+    const input = prompt('請輸入新稱號／玩家暱稱（2 至 8 個字元）：', cur);
+    if (input !== null) {
+      const ok = progressionStore.setPlayerName(input);
+      if (ok) {
+        const cardName = $('profile-card-name');
+        if (cardName) cardName.textContent = progressionStore.getPlayerName();
+        syncLobbyScreen();
+      } else {
+        alert('暱稱長度需介於 2 至 8 個字元！');
+      }
+    }
+  });
+
+  $('btn-profile-switch-pilot')?.addEventListener('click', () => {
+    cycleNextPilot();
+    const activeType = progressionStore.getActiveLobbyPilot();
+    const partnerAvatar = $('profile-partner-avatar') as HTMLImageElement;
+    if (partnerAvatar) partnerAvatar.src = TOWERS[activeType].pilotPath;
+  });
+
+  $('btn-gacha-single')?.addEventListener('click', () => {
+    soundEngine.playBuild();
+    const res = progressionStore.performGachaDraw(1);
+    if (!res.success) {
+      alert(res.reason || '寶石不足！');
+      return;
+    }
+    renderGachaResults(res.cards);
+    syncShopUI();
+    syncLobbyScreen();
+  });
+
+  $('btn-gacha-ten')?.addEventListener('click', () => {
+    soundEngine.playBuild();
+    const res = progressionStore.performGachaDraw(10);
+    if (!res.success) {
+      alert(res.reason || '寶石不足！');
+      return;
+    }
+    renderGachaResults(res.cards);
+    syncShopUI();
+    syncLobbyScreen();
+  });
+
+  $('btn-exchange-gears')?.addEventListener('click', () => {
+    soundEngine.playWoodTap();
+    const prof = progressionStore.getProfile();
+    if (prof.gears < 50) {
+      alert('機械齒輪不足 50 個！');
+      return;
+    }
+    prof.gears -= 50;
+    prof.gems += 10;
+    progressionStore.save();
+    syncLobbyScreen();
+    alert('🎉 成功兌換 10 橡果寶石！');
+  });
+
+  // Codex v5 Filter Buttons
+  document.querySelectorAll('.codex-filter-btn').forEach((btn) => {
+    btn.addEventListener('click', (e) => {
+      soundEngine.playWoodTap();
+      document.querySelectorAll('.codex-filter-btn').forEach((b) => b.classList.remove('active'));
+      const target = e.currentTarget as HTMLButtonElement;
+      target.classList.add('active');
+      const elem = target.dataset.element;
+
+      const items = document.querySelectorAll('#handbook-roster-list .handbook-item');
+      items.forEach((item) => {
+        const itemElem = (item as HTMLElement).dataset.element;
+        if (elem === 'all' || itemElem === elem) {
+          (item as HTMLElement).style.display = 'flex';
+        } else {
+          (item as HTMLElement).style.display = 'none';
+        }
+      });
+    });
+  });
+
+  // Codex Tier Switcher
+  document.querySelectorAll('.codex-tier-switcher .tier-switch-btn').forEach((btn) => {
+    btn.addEventListener('click', (e) => {
+      soundEngine.playWoodTap();
+      document.querySelectorAll('.codex-tier-switcher .tier-switch-btn').forEach((b) => b.classList.remove('active'));
+      const target = e.currentTarget as HTMLButtonElement;
+      target.classList.add('active');
+      const tier = Number(target.dataset.tier);
+
+      document.querySelectorAll('#handbook-roster-list .stat-bar-base').forEach((bar) => {
+        const baseWidth = tier === 1 ? 40 : tier === 2 ? 65 : 90;
+        (bar as HTMLElement).style.width = `${baseWidth}%`;
+      });
+      document.querySelectorAll('#handbook-roster-list .stat-bar-ext').forEach((ext) => {
+        if (tier >= 3) {
+          (ext as HTMLElement).style.display = 'none';
+        } else {
+          (ext as HTMLElement).style.display = 'block';
+          const left = tier === 1 ? 40 : 65;
+          (ext as HTMLElement).style.left = `${left}%`;
+          (ext as HTMLElement).style.width = '25%';
+        }
+      });
+    });
+  });
 
   $('lobby-event-card').addEventListener('click', () => {
     soundEngine.playWoodTap();
@@ -646,12 +823,7 @@ async function bootstrap(): Promise<void> {
     dialogHandbook.showModal();
   });
 
-  $('btn-lobby-shop').addEventListener('click', () => {
-    soundEngine.unlock();
-    soundEngine.playWoodTap();
-    setScreen('nurture');
-    nurtureHub.open('parts');
-  });
+  $('btn-lobby-shop').addEventListener('click', openShopModal);
 
   $('btn-lobby-checkin').addEventListener('click', () => {
     soundEngine.unlock();

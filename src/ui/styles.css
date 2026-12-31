@@ -4370,3 +4370,340 @@ body,
   0%, 100% { transform: translateY(0) scale(1); opacity: 0.4; }
   50% { transform: translateY(-10px) scale(1.4); opacity: 1; }
 }
+
+/* ==========================================================================
+   §19 補 15/16/17: 冒險手帳、圖鑑 v5 進化與補給商店抽蛋樣式
+   ========================================================================== */
+
+/* 1. 冒險手帳 (Adventure Handbook) */
+.profile-handbook-body {
+  display: grid;
+  grid-template-columns: 200px 1fr 220px;
+  gap: 16px;
+  padding: 12px 6px;
+  align-items: start;
+}
+
+@media (max-width: 768px) {
+  .profile-handbook-body {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+}
+
+.profile-left-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  background: #FFF8E7;
+  border: 2px solid var(--stitch-brown);
+  border-radius: 16px;
+  padding: 14px 10px;
+  text-align: center;
+}
+
+.profile-gold-ring {
+  width: 78px;
+  height: 78px;
+  border-radius: 50%;
+  border: 4px solid var(--coin-gold);
+  background: radial-gradient(circle, #ffeaa7 0%, #d69428 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.25);
+}
+
+.profile-partner-img {
+  width: 64px;
+  height: 64px;
+  object-fit: contain;
+}
+
+.profile-name-edit-box {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 10px;
+  font-size: 15px;
+  color: var(--ink-bark);
+}
+
+.wood-mini-btn {
+  background: #E8D3AE;
+  border: 1.5px solid var(--stitch-brown);
+  border-radius: 6px;
+  padding: 2px 6px;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.profile-tier-tag {
+  margin-top: 6px;
+  font-size: 11.5px;
+  background: #73421C;
+  color: #FFF6DD;
+  padding: 2px 8px;
+  border-radius: 10px;
+}
+
+.profile-center-col {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+}
+
+.career-stat-card {
+  background: #FFFDF5;
+  border: 2.5px solid var(--stitch-brown);
+  border-radius: 12px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  box-shadow: inset 0 1px 3px rgba(0,0,0,0.06);
+}
+
+.career-stat-card .stat-lbl {
+  font-size: 11.5px;
+  color: #8C531B;
+  font-weight: 700;
+}
+
+.career-stat-card strong {
+  font-size: 16px;
+  color: var(--ink-bark);
+}
+
+.profile-right-col {
+  background: #FFF8E7;
+  border: 2px solid var(--stitch-brown);
+  border-radius: 16px;
+  padding: 12px 10px;
+}
+
+.profile-right-col h3 {
+  margin: 0 0 8px 0;
+  font-size: 13.5px;
+  color: #633E1A;
+  text-align: center;
+}
+
+.achievements-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.achievement-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: #F4E8D0;
+  border: 1.5px solid #C4A577;
+  border-radius: 10px;
+  padding: 6px 8px;
+  font-size: 11.5px;
+}
+
+.achievement-item.unlocked {
+  background: #EAF7D5;
+  border-color: #68A62A;
+}
+
+.achievement-item strong {
+  display: block;
+  font-size: 12px;
+  color: var(--ink-bark);
+}
+
+/* 2. 圖鑑篩選與進化切換 (Codex v5) */
+.codex-filter-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 12px;
+  justify-content: center;
+}
+
+.codex-filter-btn {
+  background: #FFF7E3;
+  border: 2px solid var(--stitch-brown);
+  border-radius: 999px;
+  padding: 4px 12px;
+  font-size: 12px;
+  font-weight: 800;
+  color: #633E1A;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.codex-filter-btn.active {
+  background: linear-gradient(180deg, #F9D048 0%, #D88B16 100%);
+  border-color: #4A2600;
+  color: #3A1B00;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+}
+
+.codex-tier-switcher {
+  display: flex;
+  gap: 6px;
+  margin: 10px 0;
+  justify-content: center;
+}
+
+.tier-switch-btn {
+  background: #EED7B5;
+  border: 2px solid var(--stitch-brown);
+  border-radius: 8px;
+  padding: 4px 14px;
+  font-size: 12.5px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.tier-switch-btn.active {
+  background: #73421C;
+  color: #FFF6DD;
+  border-color: #3E1E05;
+}
+
+.stat-bar-track {
+  position: relative;
+  height: 12px;
+  background: #D8C3A5;
+  border-radius: 6px;
+  overflow: hidden;
+  margin-top: 2px;
+}
+
+.stat-bar-base {
+  height: 100%;
+  background: linear-gradient(90deg, #3880ff, #2fdf75);
+  border-radius: 6px;
+}
+
+.stat-bar-ext {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  background: #ffc409;
+  opacity: 0.85;
+}
+
+/* 3. 補給商店與抽蛋系統 (Shop & Gacha) */
+.shop-body-layout {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.shop-banner {
+  background: linear-gradient(135deg, #633E1A 0%, #351C08 100%);
+  border: 2px solid var(--coin-gold);
+  border-radius: 14px;
+  padding: 12px 16px;
+  color: #FFF8E7;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.gacha-controls-row {
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+.gacha-pull-btn {
+  min-width: 150px;
+  padding: 10px 16px;
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.gacha-pity-tag {
+  text-align: center;
+  font-size: 12px;
+  font-weight: 700;
+  color: #7A4215;
+}
+
+.gacha-results-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 10px;
+  margin-top: 12px;
+}
+
+@media (max-width: 600px) {
+  .gacha-results-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+.gacha-card {
+  background: #FFFDF8;
+  border: 2.5px solid var(--stitch-brown);
+  border-radius: 12px;
+  padding: 8px 6px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  position: relative;
+}
+
+.gacha-card.card-epic {
+  border-color: #F1C40F;
+  background: #FEF9E7;
+  box-shadow: 0 0 10px rgba(241, 196, 15, 0.6);
+}
+
+.gacha-card.card-rare {
+  border-color: #9B59B6;
+  background: #F4ECF7;
+}
+
+.gacha-card.card-common {
+  border-color: #A08060;
+}
+
+.card-thumb {
+  width: 44px;
+  height: 44px;
+  object-fit: contain;
+  margin-bottom: 4px;
+}
+
+.card-name {
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--ink-bark);
+}
+
+.card-badge-new {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  background: #E74C3C;
+  color: #FFF;
+  font-size: 9px;
+  font-weight: 900;
+  padding: 1px 5px;
+  border-radius: 6px;
+}
+
+.card-badge-refund {
+  position: absolute;
+  bottom: 4px;
+  background: #27AE60;
+  color: #FFF;
+  font-size: 9px;
+  font-weight: 800;
+  padding: 1px 4px;
+  border-radius: 6px;
+}
+

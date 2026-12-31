@@ -34,6 +34,9 @@ export interface SaveProfile {
   battlesWon: number;
   bestStarsCh1: number;
   nextPartSeq: number;
+  playerName?: string;
+  gachaPityCount?: number;
+  ownedCards?: string[];
   activeLobbyPilot?: TowerType;
   unlockedStageCh1?: number; // 1..10
   stageStarsCh1?: Record<number, number>; // stage num -> stars 1..3
@@ -275,6 +278,129 @@ class ProgressionStore {
 
   public getProfile(): SaveProfile {
     return this.profile;
+  }
+
+  public getPlayerName(): string {
+    return this.profile.playerName || '聯盟守衛長';
+  }
+
+  public setPlayerName(name: string): boolean {
+    const trimmed = name.trim();
+    if (trimmed.length < 2 || trimmed.length > 8) {
+      return false;
+    }
+    this.profile.playerName = trimmed;
+    this.save();
+    return true;
+  }
+
+  public getGachaPityCount(): number {
+    return this.profile.gachaPityCount || 0;
+  }
+
+  public performGachaDraw(count: 1 | 10): {
+    success: boolean;
+    reason?: string;
+    cards: Array<{
+      id: string;
+      name: string;
+      tier: 'epic' | 'rare' | 'common';
+      isNew: boolean;
+      refundGems: number;
+      pilotType: TowerType;
+      avatar: string;
+    }>;
+    gemsRemaining: number;
+    pityCount: number;
+  } {
+    const cost = count === 1 ? 30 : 270;
+    if (this.profile.gems < cost) {
+      return {
+        success: false,
+        reason: `寶石不足！需要 ${cost} 寶石，目前擁有 ${this.profile.gems} 寶石`,
+        cards: [],
+        gemsRemaining: this.profile.gems,
+        pityCount: this.getGachaPityCount(),
+      };
+    }
+
+    this.profile.gems -= cost;
+    if (!this.profile.ownedCards) {
+      this.profile.ownedCards = ['pilot_hamster_base', 'pilot_penguin_base'];
+    }
+
+    const epicPool = [
+      { id: 'skin_penguin_aurora', name: '極光企鵝（史詩）', pilotType: 'penguin' as TowerType, avatar: './assets/ui/badge-penguin.png' },
+      { id: 'skin_hamster_golden', name: '金秋倉鼠（史詩）', pilotType: 'hamster' as TowerType, avatar: './assets/ui/badge-hamster.png' },
+      { id: 'skin_redpanda_sakura', name: '夜櫻小熊貓（史詩）', pilotType: 'redpanda' as TowerType, avatar: './assets/ui/badge-redpanda.png' },
+      { id: 'skin_rabbit_moon', name: '月宮白兔（史詩）', pilotType: 'rabbit' as TowerType, avatar: './assets/ui/badge-rabbit.png' },
+    ];
+
+    const rarePool = [
+      { id: 'skin_hamster_haste', name: '疾速齒輪倉鼠（稀有）', pilotType: 'hamster' as TowerType, avatar: './assets/ui/badge-hamster.png' },
+      { id: 'skin_penguin_frost', name: '極寒冰晶企鵝（稀有）', pilotType: 'penguin' as TowerType, avatar: './assets/ui/badge-penguin.png' },
+      { id: 'skin_redpanda_blade', name: '旋刃小熊貓（稀有）', pilotType: 'redpanda' as TowerType, avatar: './assets/ui/badge-redpanda.png' },
+      { id: 'skin_rabbit_cannon', name: '破甲重炮白兔（稀有）', pilotType: 'rabbit' as TowerType, avatar: './assets/ui/badge-rabbit.png' },
+    ];
+
+    const commonPool = [
+      { id: 'item_acorn_box', name: '橡果物資箱（普通）', pilotType: 'hamster' as TowerType, avatar: './assets/ui/icon-coin.png' },
+      { id: 'item_gear_core', name: '黃銅齒輪盒（普通）', pilotType: 'penguin' as TowerType, avatar: './assets/enemies/key.png' },
+      { id: 'item_spring_pack', name: '發條能量包（普通）', pilotType: 'redpanda' as TowerType, avatar: './assets/ui/icon-gem.png' },
+      { id: 'item_tree_scrap', name: '樹屋合金板（普通）', pilotType: 'rabbit' as TowerType, avatar: './assets/ui/star-filled.png' },
+    ];
+
+    let pity = this.getGachaPityCount();
+    const drawnCards = [];
+
+    for (let i = 0; i < count; i++) {
+      pity += 1;
+      const roll = Math.random();
+      let tier: 'epic' | 'rare' | 'common' = 'common';
+      let selectedItem;
+
+      // 30 抽保底出史詩，或 3% 幾率出史詩
+      if (pity >= 30 || roll < 0.03) {
+        tier = 'epic';
+        pity = 0; // 重置保底
+        selectedItem = epicPool[Math.floor(Math.random() * epicPool.length)];
+      } else if (roll < 0.20) {
+        tier = 'rare'; // 17% 稀有
+        selectedItem = rarePool[Math.floor(Math.random() * rarePool.length)];
+      } else {
+        tier = 'common'; // 80% 普通
+        selectedItem = commonPool[Math.floor(Math.random() * commonPool.length)];
+      }
+
+      const isAlreadyOwned = this.profile.ownedCards.includes(selectedItem.id);
+      let refund = 0;
+      if (isAlreadyOwned) {
+        refund = 15; // 重複自動兌換 15 寶石
+        this.profile.gems += 15;
+      } else {
+        this.profile.ownedCards.push(selectedItem.id);
+      }
+
+      drawnCards.push({
+        id: selectedItem.id,
+        name: selectedItem.name,
+        tier,
+        isNew: !isAlreadyOwned,
+        refundGems: refund,
+        pilotType: selectedItem.pilotType,
+        avatar: selectedItem.avatar,
+      });
+    }
+
+    this.profile.gachaPityCount = pity;
+    this.save();
+
+    return {
+      success: true,
+      cards: drawnCards,
+      gemsRemaining: this.profile.gems,
+      pityCount: pity,
+    };
   }
 
   public setActiveLobbyPilot(pilot: TowerType): void {

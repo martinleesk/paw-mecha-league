@@ -114,8 +114,8 @@
 
         <!-- Top Header Bar -->
         <header class="lobby-header">
-          <!-- Left: Player Profile Card -->
-          <div id="lobby-profile-card" class="lobby-profile-card" role="button" tabindex="0" aria-label="玩家個人檔案與雲端存檔">
+          <!-- Left: Player Profile Card (§19 補 17 定版：冒險手帳) -->
+          <div id="lobby-profile-card" class="lobby-profile-card" role="button" tabindex="0" aria-label="冒險手帳與雲端存檔">
             <div class="profile-avatar-wrap">
               <img id="lobby-avatar-img" src="./assets/towers/hamster-pilot.png" alt="機師頭像" class="profile-avatar-img" />
             </div>
@@ -126,7 +126,7 @@
               </div>
               <div class="profile-id-row">
                 <span id="lobby-device-tag" class="profile-tag">本機獨立存檔</span>
-                <span class="profile-tap-hint">點擊同步 ☁️</span>
+                <span class="profile-tap-hint">📖 冒險手帳</span>
               </div>
             </div>
           </div>
@@ -709,6 +709,120 @@
         </div>
       </dialog>
 
+      <!-- NATIVE <dialog>: Adventure Handbook / Player Profile (§19 補 17 定版：冒險手帳) -->
+      <dialog id="dialog-profile" class="wood-dialog wood-dialog-wide" closedby="any" aria-labelledby="profile-title">
+        <div class="wood-modal-card">
+          <div class="modal-ribbon">
+            <h1 id="profile-title">📖 冒險手帳</h1>
+          </div>
+          <div class="profile-handbook-body">
+            <!-- Left: Partner Pilot Circle Badge + Name + Rename + Change Pilot -->
+            <div class="profile-left-col">
+              <div class="profile-gold-ring">
+                <img id="profile-partner-avatar" src="./assets/towers/hamster-pilot.png" alt="代表機師" class="profile-partner-img" />
+              </div>
+              <button id="btn-profile-switch-pilot" type="button" class="wood-pill-btn" style="margin-top: 6px;">
+                <span>🔄 更換代表機師</span>
+              </button>
+              <div class="profile-name-edit-box">
+                <strong id="profile-card-name">聯盟守衛長</strong>
+                <button id="btn-profile-edit-name" type="button" class="wood-mini-btn" aria-label="修改玩家暱稱">✏️ 改名</button>
+              </div>
+              <span id="profile-tree-tier" class="profile-tier-tag">Lv.1 守衛長</span>
+            </div>
+
+            <!-- Center: 4 Career Stats Wooden Plaques (§18 口徑對齊) -->
+            <div class="profile-center-col">
+              <div class="career-stat-card">
+                <span class="stat-lbl">⭐ 總獲星星</span>
+                <strong id="stat-total-stars" class="tabular">0 / 120</strong>
+              </div>
+              <div class="career-stat-card">
+                <span class="stat-lbl">🛡️ 守城通關數</span>
+                <strong id="stat-battles-won" class="tabular">0 場</strong>
+              </div>
+              <div class="career-stat-card">
+                <span class="stat-lbl">🌊 無盡最高波數</span>
+                <strong id="stat-endless-wave" class="tabular">波次 0</strong>
+              </div>
+              <div class="career-stat-card">
+                <span class="stat-lbl">🤝 樹屋合作場數</span>
+                <strong id="stat-coop-games" class="tabular">0 場</strong>
+              </div>
+            </div>
+
+            <!-- Right: Achievements Trophy Stand -->
+            <div class="profile-right-col">
+              <h3>🏆 聯盟成就榮譽</h3>
+              <div class="achievements-list">
+                <div class="achievement-item unlocked">
+                  <span class="ach-icon">🌟</span>
+                  <div><strong>初出茅廬</strong><small>完成第 1-1 關林間小巡</small></div>
+                </div>
+                <div class="achievement-item">
+                  <span class="ach-icon">⚙️</span>
+                  <div><strong>機械大師</strong><small>在工坊升級機甲二階</small></div>
+                </div>
+                <div class="achievement-item">
+                  <span class="ach-icon">👑</span>
+                  <div><strong>森林守護神</strong><small>第一章黃昏森林全 3 星</small></div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <form method="dialog" class="modal-footer">
+            <button type="submit" value="close" class="wood-cta wood-cta-green" autofocus>返回大廳</button>
+          </form>
+        </div>
+      </dialog>
+
+      <!-- NATIVE <dialog>: Supply Shop & Gacha (§19 補 15 定版：補給商店與抽蛋系統) -->
+      <dialog id="dialog-shop" class="wood-dialog wood-dialog-wide" closedby="any" aria-labelledby="shop-title">
+        <div class="wood-modal-card">
+          <div class="modal-ribbon">
+            <h1 id="shop-title">🛒 基地工房補給商店</h1>
+          </div>
+          <div class="shop-body-layout">
+            <div class="shop-banner">
+              <div>
+                <strong>🐿️ 松鼠店長特供：機甲造型與物資抽蛋機</strong>
+                <p style="margin: 4px 0 0; font-size: 12px; color: #FCE8C6;">寶石只抽外觀造型與素材，零戰力販售！30 抽必中史詩造型保底！</p>
+              </div>
+              <div class="gacha-pity-tag" id="shop-pity-counter">
+                保底進度：0 / 30 抽
+              </div>
+            </div>
+
+            <div class="gacha-controls-row">
+              <button id="btn-gacha-single" type="button" class="wood-cta wood-cta-orange gacha-pull-btn">
+                <span>單抽（30 💎）</span>
+              </button>
+              <button id="btn-gacha-ten" type="button" class="wood-cta wood-cta-green gacha-pull-btn">
+                <span>十連抽（270 💎 九折）</span>
+              </button>
+            </div>
+
+            <div id="gacha-results-area" class="hidden">
+              <div class="title-wood-plate" style="margin: 8px auto; text-align: center; max-width: 220px; font-size: 13px;">
+                🎉 抽蛋獲得物資
+              </div>
+              <div id="gacha-cards-container" class="gacha-results-grid"></div>
+            </div>
+
+            <div class="howto-section" style="margin-top: 10px;">
+              <h2>5:1 素材保底兌換專櫃</h2>
+              <div style="font-size: 12px; color: #5C3A1E; display: flex; justify-content: space-between; align-items: center; background: #FFF8E7; padding: 8px 12px; border-radius: 10px; border: 1.5px solid #C4A577;">
+                <span>50 機械齒輪 ➔ 兌換 10 橡果寶石（每日限換 3 次）</span>
+                <button id="btn-exchange-gears" type="button" class="wood-cta wood-cta-cream wood-cta-sm">立即兌換</button>
+              </div>
+            </div>
+          </div>
+          <form method="dialog" class="modal-footer">
+            <button type="submit" value="close" class="wood-cta wood-cta-green" autofocus>返回大廳</button>
+          </form>
+        </div>
+      </dialog>
+
       <!-- NATIVE <dialog>: Machine Handbook & Pilot Roster (12 Pilots & Elemental Chart) -->
       <dialog id="dialog-handbook" class="wood-dialog wood-dialog-wide" closedby="any" aria-labelledby="handbook-title">
         <div class="wood-modal-card">
@@ -729,53 +843,81 @@
             </div>
 
             <div class="howto-section">
-              <h2>聯盟 12 機師作戰檔案（首發 4 位已解鎖 ＋ 8 位新機師）</h2>
-              <div class="handbook-roster-list">
-                <div class="handbook-item">
+              <h2>聯盟 12 機師作戰檔案（§19 補 16 定版）</h2>
+              <div class="codex-filter-row">
+                <button type="button" class="codex-filter-btn active" data-element="all">全部</button>
+                <button type="button" class="codex-filter-btn" data-element="fire">🔥 火</button>
+                <button type="button" class="codex-filter-btn" data-element="water">💧 水</button>
+                <button type="button" class="codex-filter-btn" data-element="ice">❄️ 冰</button>
+                <button type="button" class="codex-filter-btn" data-element="thunder">⚡ 雷</button>
+                <button type="button" class="codex-filter-btn" data-element="nature">🌿 自然</button>
+              </div>
+
+              <div class="codex-tier-switcher">
+                <span style="font-size: 12px; font-weight: 800; color: #633E1A; margin-right: 4px;">形態進化預覽：</span>
+                <button type="button" id="btn-codex-tier-1" class="tier-switch-btn active" data-tier="1">一階</button>
+                <button type="button" id="btn-codex-tier-2" class="tier-switch-btn" data-tier="2">二階</button>
+                <button type="button" id="btn-codex-tier-3" class="tier-switch-btn" data-tier="3">三階</button>
+              </div>
+
+              <div class="handbook-roster-list" id="handbook-roster-list">
+                <div class="handbook-item" data-element="nature">
                   <img src="./assets/ui/badge-hamster.png" alt="倉鼠" class="handbook-icon" />
-                  <div><strong>倉鼠（自然 · 單體）</strong>：連射機槍，平價高頻，暴擊加成。</div>
+                  <div>
+                    <strong>倉鼠（自然 · 單體）</strong>：連射機槍，平價高頻，暴擊加成。
+                    <div class="stat-bar-track"><div class="stat-bar-base" style="width: 45%;"></div><div class="stat-bar-ext" style="left: 45%; width: 25%;"></div></div>
+                  </div>
                 </div>
-                <div class="handbook-item">
+                <div class="handbook-item" data-element="ice">
                   <img src="./assets/ui/badge-penguin.png" alt="企鵝" class="handbook-icon" />
-                  <div><strong>企鵝（冰 · 控制）</strong>：冰凍減速塔，凍結敵人 40%，克制突擊蜂。</div>
+                  <div>
+                    <strong>企鵝（冰 · 控制）</strong>：冰凍減速塔，凍結敵人 40%，克制突擊蜂。
+                    <div class="stat-bar-track"><div class="stat-bar-base" style="width: 55%;"></div><div class="stat-bar-ext" style="left: 55%; width: 20%;"></div></div>
+                  </div>
                 </div>
-                <div class="handbook-item">
+                <div class="handbook-item" data-element="nature">
                   <img src="./assets/ui/badge-redpanda.png" alt="小熊貓" class="handbook-icon" />
-                  <div><strong>小熊貓（自然 · 範圍）</strong>：葉刃迴旋範圍割草，清群怪利器。</div>
+                  <div>
+                    <strong>小熊貓（自然 · 範圍）</strong>：葉刃迴旋範圍割草，清群怪利器。
+                    <div class="stat-bar-track"><div class="stat-bar-base" style="width: 60%;"></div><div class="stat-bar-ext" style="left: 60%; width: 20%;"></div></div>
+                  </div>
                 </div>
-                <div class="handbook-item">
+                <div class="handbook-item" data-element="thunder">
                   <img src="./assets/ui/badge-rabbit.png" alt="白兔" class="handbook-icon" />
-                  <div><strong>白兔（雷 · 單體）</strong>：超遠程充能重炮，對 Boss 破甲加傷。</div>
+                  <div>
+                    <strong>白兔（雷 · 單體）</strong>：超遠程充能重炮，對 Boss 破甲加傷。
+                    <div class="stat-bar-track"><div class="stat-bar-base" style="width: 70%;"></div><div class="stat-bar-ext" style="left: 70%; width: 20%;"></div></div>
+                  </div>
                 </div>
-                <div class="handbook-item item-concept">
+                <div class="handbook-item item-concept" data-element="ice">
                   <span class="concept-badge">第2章</span>
                   <div><strong>貓頭鷹（冰 · 輔助）</strong>：偵察擴大射程＋識破隱形。</div>
                 </div>
-                <div class="handbook-item item-concept">
+                <div class="handbook-item item-concept" data-element="fire">
                   <span class="concept-badge">第2章</span>
                   <div><strong>小熊（火 · 範圍）</strong>：火焰榴彈炮，高溫燃燒持續傷害。</div>
                 </div>
-                <div class="handbook-item item-concept">
+                <div class="handbook-item item-concept" data-element="water">
                   <span class="concept-badge">第3章</span>
                   <div><strong>青蛙（水 · 控制）</strong>：長舌拉扯＋減速＋濕潤（導電加傷）。</div>
                 </div>
-                <div class="handbook-item item-concept">
+                <div class="handbook-item item-concept" data-element="fire">
                   <span class="concept-badge">Boss碎片</span>
                   <div><strong>狐狸（火 · 單體）</strong>：狐火狙擊，超長射程精準刺殺。</div>
                 </div>
-                <div class="handbook-item item-concept">
+                <div class="handbook-item item-concept" data-element="ice">
                   <span class="concept-badge">Boss碎片</span>
                   <div><strong>馴鹿（冰 · 輔助）</strong>：極地攻速光環，周圍機甲攻速 +25%。</div>
                 </div>
-                <div class="handbook-item item-concept">
+                <div class="handbook-item item-concept" data-element="nature">
                   <span class="concept-badge">全3星</span>
                   <div><strong>松鼠（自然 · 輔助）</strong>：橡果資源掉落，擊殺額外生金幣。</div>
                 </div>
-                <div class="handbook-item item-concept">
+                <div class="handbook-item item-concept" data-element="thunder">
                   <span class="concept-badge">無盡20波</span>
                   <div><strong>蝙蝠（雷 · 控制）</strong>：超聲波範圍眩暈，飛行兵剋星。</div>
                 </div>
-                <div class="handbook-item item-concept">
+                <div class="handbook-item item-concept" data-element="water">
                   <span class="concept-badge">活動限定</span>
                   <div><strong>海豹（水 · 範圍）</strong>：高壓冰水噴灑，大範圍濕潤減速。</div>
                 </div>
