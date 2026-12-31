@@ -222,6 +222,9 @@ async function bootstrap(): Promise<void> {
     const pilotCfg = TOWERS[activeType];
     const pilotData = prof.pilots[activeType];
 
+    const curUser = cloudSave.getSnapshot().user;
+    lobbyPlayerName.textContent = curUser ? curUser.displayName : '聯盟守衛長';
+
     lobbyAvatarImg.src = pilotCfg.pilotPath;
     lobbyPilotImg.src = pilotCfg.pilotPath;
     lobbyPilotTag.textContent = `${pilotCfg.name} · Lv.${pilotData.level}`;
@@ -381,6 +384,9 @@ async function bootstrap(): Promise<void> {
       lastOutcomeShown = 'none';
       buildCardsVisible = false;
       if (dialogOutcome.open) dialogOutcome.close();
+      if (currentScreen === 'battle') {
+        setScreen('stage');
+      }
       return;
     }
 
@@ -915,6 +921,7 @@ async function bootstrap(): Promise<void> {
   window.addEventListener('resize', () => engine.handleResize());
   engine.startLoop();
   (window as any).__gameEngine = engine;
+  (window as any).__getCurrentScreen = () => currentScreen;
 
   // Initialize Screen
   setScreen('title');
