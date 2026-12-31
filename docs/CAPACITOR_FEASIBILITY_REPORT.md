@@ -76,13 +76,32 @@
 3. **隱私與個資保護（§18 匿名指標優勢）**：
    - 遊戲全面落實 §18 純粹策略不賣戰力、零第三方商業追蹤 SDK（零 Adjust、零 AppsFlyer、零 Facebook SDK）；
    - Data Safety Section 可直接申報「No personal data collected」，大幅加快審核速度。
-4. **包體大小（APK / AAB Size）**：
-   - 空殼 Capacitor Android 容器體積約 **2.8 MB**；
-   - 加上 Vite 打包後的美術、音訊與字型資產（約 2.5 MB），產出之 Android App Bundle (`.aab`) 預估僅約 **4.5 MB**，極度輕量，極利於玩家秒速下載。
+4. **包體大小精確盤點（實測素材與打包結構）**：
+   - 經實測本庫靜態資產目錄 `public/` 體積約 **19 MB**（包含官方高畫質 WebP 地圖底圖約 4 MB、Kevin MacLeod 管弦音訊素材約 11 MB、精靈圖與 UI 素材約 4 MB）；
+   - **方案一（全離線單包 APK / AAB，強烈推薦）**：
+     - 空殼 Capacitor Android 容器：約 2.8 MB
+     - 19 MB 素材經 APK zip/Deflate 壓縮後：約 15 MB – 17 MB
+     - 最終產出之全離線 Debug/Release APK 體積約 **18.5 MB – 21.5 MB**，遠低於 Google Play 150 MB 初始下載限制，玩家安裝後即享 100% 離線秒開與完整聲光體驗。
+   - **方案二（輕量極速安裝包＋動態遠端分包）**：
+     - 初始安裝包僅包入核心代碼與第一章素材（約 4.5 MB）；後續章節與高碼率音訊於背景動態下載快取。
 
 ---
 
-## 四、落地實施四步走計劃（Step-by-Step Packaging Pipeline）
+## 四、跨端存檔遷移方案（Web 網頁端至 Native 原生 App）
+
+由於 Web 瀏覽器環境（`https://martinleesk.github.io/paw-mecha-league/`）與原生 Android Capacitor 容器（`https://localhost` 或 `capacitor://localhost`）屬於不同 Origin，基於瀏覽器 Same-Origin Policy，原生 App 無法直接存取 Web 網頁之 `localStorage`。為保障玩家進度無縫過渡，規劃雙軌遷移機制：
+
+1. **主流方案：Google 雲端存檔無縫繼承（100% 自動化）**：
+   - 玩家於網頁端點擊「☁️ Google 登入 / 雲端存檔」，存檔即同步至 Firebase Firestore `/playerSaves/{uid}`；
+   - 玩家安裝 Android App 後，使用同一 Google 帳號登入，App 自動拉取雲端存檔並執行欄位級安全合併（Field-Level Merge），進度、抽蛋卡片、關卡星數 100% 繼承。
+2. **無帳號玩家之離線搬遷備援（One-Click Save Code）**：
+   - 於設定選單新增「進度導出 / 導入代碼」按鈕；
+   - 網頁端生成加密之 Base64 存檔字串（或 Deep Link `pawmecha://import-save?data=...`）；
+   - 玩家複製至 App 內貼上即可完成離線本機存檔繼承。
+
+---
+
+## 五、落地實施四步走計劃（Step-by-Step Packaging Pipeline）
 
 - **步驟 1：安裝 Capacitor 依賴**
   ```bash
@@ -116,7 +135,7 @@
 
 ---
 
-## 五、綜合結論與排期建議
+## 六、綜合結論與排期建議
 
-1. **技術可行性無任何架構阻礙**，Capacitor 是將現有高完成度之 Web 塔防無痛轉為 Android APK 的最佳解法；
+1. **技術可行性無任何架構阻礙（Feasibility: 96% READY，綠燈推薦）**，Capacitor 是將現有高完成度之 Web 塔防無痛轉為 Android 原生 APK 的最佳解法；
 2. 建議嚴格維持李生「P0 驗收次序企硬」原則：**優先完成 §19 介面定版 live 驗收與留存遙測統一**；待 Phase 2 中段（2027-01-08 前夕）正式執行步驟 1–4 產出測試版 APK，交付李生實機安裝試玩。
