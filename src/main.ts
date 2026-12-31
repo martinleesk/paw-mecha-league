@@ -396,13 +396,14 @@ async function bootstrap(): Promise<void> {
       btnCloudSignOut.classList.remove('hidden');
       btnCloudSync.disabled = snap.status === 'syncing';
     } else {
+      const devId = progressionStore.getDeviceId();
       titleAccountLabel.textContent =
-        snap.status === 'signing_in' ? 'Google 登入中...' : '訪客模式 · 雲端同步';
+        snap.status === 'signing_in' ? 'Google 登入中...' : '訪客模式（本機獨立）';
       cloudStatusBadge.textContent =
-        snap.status === 'signing_in' ? '等待 Google 登入...' : '訪客本機存檔';
+        snap.status === 'signing_in' ? '等待 Google 登入...' : `本機獨立裝置（${devId.slice(0, 10)}...）`;
       cloudStatusBadge.classList.remove('is-online');
       cloudAccountDesc.textContent =
-        '目前免登入即玩，進度自動存於本機；可選 Google 登入跨裝置同步雲端進度（唔會洗走現有訪客進度）。';
+        `此裝置專屬獨立存檔（裝置識別碼：${devId}）。進度安全存放於此裝置本機；可選 Google 登入跨裝置同步雲端進度。`;
       btnCloudSignIn.classList.remove('hidden');
       btnCloudSignIn.disabled = snap.status === 'signing_in';
       btnCloudSync.classList.add('hidden');

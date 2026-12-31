@@ -52,8 +52,27 @@ export interface BattleRewardSummary {
   droppedPartName: string | null;
 }
 
-const STORAGE_KEY = 'paw-mecha-league-profile-v2';
-const LEGACY_STORAGE_KEY = 'animal-mecha-td-profile-v2';
+const DEVICE_ID_KEY = 'paw_mecha_device_id_v2';
+
+export function getOrCreateDeviceId(): string {
+  try {
+    let id = localStorage.getItem(DEVICE_ID_KEY);
+    if (!id) {
+      id = typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+        ? 'dev_' + crypto.randomUUID().replace(/-/g, '').slice(0, 16)
+        : 'dev_' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-6);
+      localStorage.setItem(DEVICE_ID_KEY, id);
+    }
+    return id;
+  } catch {
+    return 'dev_ephemeral_client';
+  }
+}
+
+export function getDeviceStorageKey(): string {
+  const devId = getOrCreateDeviceId();
+  return `paw-mecha-profile_${devId}`;
+}
 
 function createInitialProfile(): SaveProfile {
   return {
@@ -88,11 +107,34 @@ class ProgressionStore {
 
   constructor() {
     this.profile = this.load();
+    this.setupMultiTabSync();
+  }
+
+  private setupMultiTabSync(): void {
+    if (typeof window === 'undefined') return;
+    try {
+      window.addEventListener('storage', (e: StorageEvent) => {
+        if (e.key === getDeviceStorageKey() && e.newValue) {
+          try {
+            const parsed = JSON.parse(e.newValue) as SaveProfile;
+            if (parsed && parsed.version === 2 && parsed.pilots) {
+              this.profile = parsed;
+              this.listeners.forEach((fn) => fn());
+            }
+          } catch {
+            // Ignore parse errors from concurrent tab writes
+          }
+        }
+      });
+    } catch {
+      // Ignore in environments without window.addEventListener
+    }
   }
 
   private load(): SaveProfile {
     try {
-      const raw = localStorage.getItem(STORAGE_KEY) ?? localStorage.getItem(LEGACY_STORAGE_KEY);
+      const key = getDeviceStorageKey();
+      const raw = localStorage.getItem(key);
       if (!raw) return createInitialProfile();
       const parsed = JSON.parse(raw) as SaveProfile;
       if (!parsed || parsed.version !== 2 || !parsed.pilots) {
@@ -107,7 +149,7 @@ class ProgressionStore {
 
   private persistLocal(): void {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(this.profile));
+      localStorage.setItem(getDeviceStorageKey(), JSON.stringify(this.profile));
     } catch {
       // Ignore storage quota / private mode errors gracefully
     }
@@ -118,6 +160,10 @@ class ProgressionStore {
     this.profile.updatedAt = Date.now();
     this.persistLocal();
     this.localMutationListeners.forEach((fn) => fn(this.profile));
+  }
+
+  public getDeviceId(): string {
+    return getOrCreateDeviceId();
   }
 
   public replaceProfileFromCloud(next: SaveProfile): void {
@@ -355,16 +401,35 @@ class ProgressionStore {
     enemiesDefeated: number;
     stars: number;
   }): BattleRewardSummary {
-    const baseGems = params.won ? 65 + params.stars * 15 : Math.max(12, params.wavesCleared * 6);
-    const baseGears = params.won
-      ? 60 + Math.round(params.enemiesDefeated * 0.6)
-      : Math.max(15, params.wavesCleared * 8 + Math.round(params.enemiesDefeated * 0.3));
-    const pilotExp = params.won ? 90 : Math.max(25, params.wavesCleared * 12);
+    let baseGems = 0;
+    let baseGears = 0;
+    let pilotExp = 0;
+
+    if (params.won) {
+      baseGems = 65 + params.stars * 15;
+      baseGears = 60 + Math.round(params.enemiesDefeated * 0.6);
+      pilotExp = 90;
+    } else {
+      // 戰敗獎勵防刷機制（Pika 驗收跟進）：
+      // 若 0 波且 0 擊殺（秒跪或未實質迎戰），全數歸零，杜絕零成本刷幣
+      if (params.wavesCleared === 0 && params.enemiesDefeated === 0) {
+        baseGems = 0;
+        baseGears = 0;
+        pilotExp = 0;
+      } else {
+        // 嚴格按波數進度與擊殺貢獻遞減折半發放，並設保護上限
+        baseGems = Math.min(25, Math.round(params.wavesCleared * 4 + params.enemiesDefeated * 0.25));
+        baseGears = Math.min(30, Math.round(params.wavesCleared * 5 + params.enemiesDefeated * 0.35));
+        pilotExp = Math.min(40, Math.round(params.wavesCleared * 8 + params.enemiesDefeated * 0.5));
+      }
+    }
 
     this.profile.gems += baseGems;
     this.profile.gears += baseGears;
-    for (const t of TOWER_ORDER) {
-      this.grantPilotExpInternal(t, pilotExp);
+    if (pilotExp > 0) {
+      for (const t of TOWER_ORDER) {
+        this.grantPilotExpInternal(t, pilotExp);
+      }
     }
 
     let droppedPartName: string | null = null;
