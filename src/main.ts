@@ -612,7 +612,7 @@ async function bootstrap(): Promise<void> {
     if (treeTier) treeTier.textContent = `Lv.${prof.treehouseLevel} 樹屋守衛長`;
 
     const statTotal = $('stat-total-stars');
-    if (statTotal) statTotal.textContent = `${progressionStore.getTotalStarsCh1()} / 120`;
+    if (statTotal) statTotal.textContent = `${progressionStore.getTotalStarsCh1()} / 90`;
 
     const statBattles = $('stat-battles-won');
     if (statBattles) statBattles.textContent = `${prof.battlesWon || 0} 場`;
@@ -630,6 +630,12 @@ async function bootstrap(): Promise<void> {
     const pityEl = $('shop-pity-counter');
     if (pityEl) {
       pityEl.textContent = `保底進度：${progressionStore.getGachaPityCount()} / 30 抽`;
+    }
+    const exchangeBtn = $('btn-exchange-gears') as HTMLButtonElement;
+    if (exchangeBtn) {
+      const remaining = progressionStore.getDailyGearExchangeRemaining();
+      exchangeBtn.textContent = remaining > 0 ? `立即兌換（剩餘 ${remaining}/3）` : `今日已達上限（0/3）`;
+      exchangeBtn.disabled = remaining <= 0;
     }
   }
 
@@ -763,16 +769,18 @@ async function bootstrap(): Promise<void> {
 
   $('btn-exchange-gears')?.addEventListener('click', () => {
     soundEngine.playWoodTap();
-    const prof = progressionStore.getProfile();
-    if (prof.gears < 50) {
-      alert('機械齒輪不足 50 個！');
+    const res = progressionStore.exchangeGearsForGems();
+    if (!res.ok) {
+      if (res.reason === 'limit_reached') {
+        alert('今日兌換次數已達上限（3/3 次）！明日再嚟啦！');
+      } else if (res.reason === 'insufficient_gears') {
+        alert('機械齒輪不足 50 個！');
+      }
       return;
     }
-    prof.gears -= 50;
-    prof.gems += 10;
-    progressionStore.save();
+    syncShopUI();
     syncLobbyScreen();
-    alert('🎉 成功兌換 10 橡果寶石！');
+    alert(`🎉 成功兌換 10 橡果寶石！今日剩餘兌換次數：${res.remaining} 次`);
   });
 
   // Codex v5 Filter Buttons

@@ -41,6 +41,8 @@ export interface SaveProfile {
   unlockedStageCh1?: number; // 1..10
   stageStarsCh1?: Record<number, number>; // stage num -> stars 1..3
   lastCheckinDate?: string;
+  lastGearExchangeDate?: string;
+  dailyGearExchangeCount?: number;
   updatedAt?: number;
 }
 
@@ -242,6 +244,13 @@ class ProgressionStore {
   private persistLocal(): void {
     try {
       const key = getDeviceStorageKey();
+      // Grok 審計建議落地：儲存前將原始舊存檔另存一份不被覆寫之備份，雙重防禦舊進度遺失
+      if (!localStorage.getItem('paw-mecha-league-profile-legacy-backup')) {
+        const existingLegacy = localStorage.getItem('paw-mecha-league-profile-v2');
+        if (existingLegacy) {
+          localStorage.setItem('paw-mecha-league-profile-legacy-backup', existingLegacy);
+        }
+      }
       localStorage.setItem(key, JSON.stringify(this.profile));
       // Dual-write fallback: also preserve updated profile into primary legacy key
       localStorage.setItem('paw-mecha-league-profile-v2', JSON.stringify(this.profile));
@@ -465,6 +474,34 @@ class ProgressionStore {
     this.profile.gears += gearsAward;
     this.save();
     return { success: true, gems: gemsAward, gears: gearsAward };
+  }
+
+  public exchangeGearsForGems(): { ok: boolean; reason?: string; gemsAward?: number; remaining?: number } {
+    const today = new Date().toISOString().slice(0, 10);
+    if (this.profile.lastGearExchangeDate !== today) {
+      this.profile.lastGearExchangeDate = today;
+      this.profile.dailyGearExchangeCount = 0;
+    }
+    const curCount = this.profile.dailyGearExchangeCount || 0;
+    if (curCount >= 3) {
+      return { ok: false, reason: 'limit_reached', remaining: 0 };
+    }
+    if (this.profile.gears < 50) {
+      return { ok: false, reason: 'insufficient_gears', remaining: 3 - curCount };
+    }
+    this.profile.gears -= 50;
+    this.profile.gems += 10;
+    this.profile.dailyGearExchangeCount = curCount + 1;
+    this.save();
+    return { ok: true, gemsAward: 10, remaining: 3 - (curCount + 1) };
+  }
+
+  public getDailyGearExchangeRemaining(): number {
+    const today = new Date().toISOString().slice(0, 10);
+    if (this.profile.lastGearExchangeDate !== today) {
+      return 3;
+    }
+    return Math.max(0, 3 - (this.profile.dailyGearExchangeCount || 0));
   }
 
   public getTreehouseTier(): TreehouseTier {

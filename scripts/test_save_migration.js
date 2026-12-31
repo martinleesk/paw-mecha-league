@@ -205,7 +205,32 @@ function runTests() {
     throw new Error('FAIL Test 4');
   }
 
-  console.log('\n🎉 ALL 4 SAVE MIGRATION TESTS PASSED 100%!');
+  // Test 5: Immutable legacy backup key creation
+  const storage5 = createMockStorage();
+  const legacyOriginal = { version: 2, gems: 777, treehouseLevel: 2, battlesWon: 8 };
+  storage5.setItem('paw-mecha-league-profile-v2', JSON.stringify(legacyOriginal));
+
+  // Simulate persistLocal
+  if (!storage5.getItem('paw-mecha-league-profile-legacy-backup')) {
+    const existing = storage5.getItem('paw-mecha-league-profile-v2');
+    if (existing) {
+      storage5.setItem('paw-mecha-league-profile-legacy-backup', existing);
+    }
+  }
+
+  // Then new profile overwrites paw-mecha-league-profile-v2
+  const updatedProfile = { version: 2, gems: 100, treehouseLevel: 1, battlesWon: 0 };
+  storage5.setItem('paw-mecha-league-profile-v2', JSON.stringify(updatedProfile));
+
+  const backupSaved = JSON.parse(storage5.getItem('paw-mecha-league-profile-legacy-backup'));
+  if (backupSaved && backupSaved.gems === 777 && backupSaved.battlesWon === 8) {
+    console.log('✅ PASS: Test 5 - 獨立非覆蓋舊存檔備份 key (paw-mecha-league-profile-legacy-backup) 成功永久保留原始進度！');
+  } else {
+    throw new Error('FAIL Test 5: Legacy backup was not preserved');
+  }
+
+  console.log('\n🎉 ALL 5 SAVE MIGRATION & BACKUP TESTS PASSED 100%!');
 }
 
 runTests();
+

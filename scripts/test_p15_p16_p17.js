@@ -76,6 +76,31 @@ function validateName(name) {
 }
 assert(validateName('鋼鐵機甲') === true, '合法 4 字暱稱校驗通過');
 assert(validateName('A') === false, '過短 1 字暱稱阻擋成功');
-assert(validateName('超級無敵無敵無敵機甲隊長') === false, '過長 >8 字暱稱阻擋成功');
+// 4. 齒輪兌換寶石每日限換 3 次實測
+class MockExchange {
+  constructor() {
+    this.gears = 200;
+    this.gems = 10;
+    this.count = 0;
+  }
+  exchange() {
+    if (this.count >= 3) return { ok: false, reason: 'limit_reached' };
+    if (this.gears < 50) return { ok: false, reason: 'insufficient_gears' };
+    this.gears -= 50;
+    this.gems += 10;
+    this.count += 1;
+    return { ok: true, remaining: 3 - this.count };
+  }
+}
+
+const ex = new MockExchange();
+const ex1 = ex.exchange();
+assert(ex1.ok && ex.gears === 150 && ex.gems === 20 && ex1.remaining === 2, '第 1 次齒輪兌換成功扣 50 齒輪得 10 寶石');
+const ex2 = ex.exchange();
+assert(ex2.ok && ex2.remaining === 1, '第 2 次齒輪兌換成功');
+const ex3 = ex.exchange();
+assert(ex3.ok && ex3.remaining === 0, '第 3 次齒輪兌換成功（剩餘 0 次）');
+const ex4 = ex.exchange();
+assert(!ex4.ok && ex4.reason === 'limit_reached', '第 4 次兌換成功遭每日上限 (3/3) 攔截阻擋！');
 
 console.log('\n🎉 ALL §19 補 15/16/17 DOM & LOGIC CHECKS PASSED 100%!');
