@@ -163,7 +163,7 @@ class AnalyticsService {
     };
   }
 
-  public async syncCentralTelemetry(_unusedDeviceId?: string): Promise<{ success: boolean; mode: string }> {
+  public async syncCentralTelemetry(): Promise<{ success: boolean; mode: string }> {
     const payload = this.exportCentralTelemetryPayload();
     try {
       const payloadStr = JSON.stringify(payload);

@@ -139,7 +139,7 @@ function sanitizeParts(raw: unknown): SaveProfile['parts'] {
   return out;
 }
 
-function profileScore(p: SaveProfile): number {
+export function profileScore(p: SaveProfile): number {
   const pilotSum =
     p.pilots.hamster.level +
     p.pilots.penguin.level +
