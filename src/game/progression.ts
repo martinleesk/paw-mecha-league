@@ -251,7 +251,7 @@ class ProgressionStore {
     this.listeners.forEach((fn) => fn());
   }
 
-  private save(): void {
+  public save(): void {
     this.profile.updatedAt = Date.now();
     this.persistLocal();
     this.localMutationListeners.forEach((fn) => fn(this.profile));
