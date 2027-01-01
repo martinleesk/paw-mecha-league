@@ -3,7 +3,7 @@ import { loadAllAssets } from './assets/assetLoader';
 import { soundEngine } from './audio/soundEngine';
 import { TOWERS, TOWER_ORDER, type TowerType } from './data/gameData';
 import { GameEngine } from './game/engine';
-import { progressionStore } from './game/progression';
+import { progressionStore, getTodayDateString } from './game/progression';
 import type { GameSnapshot } from './game/types';
 import { analytics } from './services/analytics';
 import { cloudSave, type CloudAuthSnapshot } from './services/firebaseCloudSave';
@@ -244,7 +244,7 @@ async function bootstrap(): Promise<void> {
     const devId = progressionStore.getDeviceId();
     lobbyDeviceTag.textContent = `本機獨立（${devId.slice(0, 8)}...）`;
 
-    const today = new Date().toISOString().slice(0, 10);
+    const today = getTodayDateString();
     const checkinDot = $('checkin-red-dot');
     if (checkinDot) {
       checkinDot.classList.toggle('hidden', prof.lastCheckinDate === today);
@@ -272,7 +272,7 @@ async function bootstrap(): Promise<void> {
 
   function syncChapterScreen(): void {
     const totalStars = progressionStore.getTotalStarsCh1();
-    chapterTotalStars.textContent = `總星數：${totalStars} / 90`;
+    chapterTotalStars.textContent = `總星數：${totalStars} / 120`;
     ch1StarsText.textContent = `獲得星數：⭐ ${totalStars} / 30`;
   }
 
@@ -618,7 +618,7 @@ async function bootstrap(): Promise<void> {
     if (treeTier) treeTier.textContent = `Lv.${prof.treehouseLevel} 樹屋守衛長`;
 
     const statTotal = $('stat-total-stars');
-    if (statTotal) statTotal.textContent = `${progressionStore.getTotalStarsCh1()} / 90`;
+    if (statTotal) statTotal.textContent = `${progressionStore.getTotalStarsCh1()} / 120`;
 
     const statBattles = $('stat-battles-won');
     if (statBattles) statBattles.textContent = `${prof.battlesWon || 0} 場`;

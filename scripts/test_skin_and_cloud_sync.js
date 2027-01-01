@@ -7,23 +7,23 @@ console.log('🧪 執行機甲外觀造型裝備、多裝置雲端存檔安全�
 console.log('========================================================\n');
 
 // 1. DOM Check: Denominator verification
-console.log('1. [TC-01] 驗證章節選擇與冒險手帳總星數分母為 90（嚴格落實 §19 補 17）...');
+console.log('1. [TC-01] 驗證章節選擇與冒險手帳總星數分母為 120（嚴格遵照 Pika 裁定鎖定 4章×30星）...');
 const htmlPath = path.resolve('index.html');
 const htmlContent = fs.readFileSync(htmlPath, 'utf-8');
 
 assert.ok(
-  htmlContent.includes('id="chapter-total-stars" class="tabular">總星數：0 / 90</span>'),
-  'index.html chapter-total-stars must show / 90 denominator'
+  htmlContent.includes('id="chapter-total-stars" class="tabular">總星數：0 / 120</span>'),
+  'index.html chapter-total-stars must show / 120 denominator'
 );
 assert.ok(
-  htmlContent.includes('id="stat-total-stars" class="tabular">0 / 90</strong>'),
-  'index.html stat-total-stars must show / 90 denominator'
+  htmlContent.includes('id="stat-total-stars" class="tabular">0 / 120</strong>'),
+  'index.html stat-total-stars must show / 120 denominator'
 );
 assert.ok(
-  !htmlContent.includes('總星數：0 / 120'),
-  'index.html must not contain legacy / 120 denominator'
+  !htmlContent.includes('總星數：0 / 90'),
+  'index.html must not contain / 90 denominator'
 );
-console.log('   ✅ PASS: 全畫面總星數分母已精確對齊為 90！\n');
+console.log('   ✅ PASS: 全畫面總星數分母已嚴格鎖定對齊為 120！\n');
 
 // 2. DOM Check: Skin Equip Controls
 console.log('2. [TC-02] 驗證冒險手帳造型標籤與切換按鈕 DOM 結構...');
@@ -169,16 +169,16 @@ assert.ok(rulesContent.includes("isValidEquippedSkinsMap(data.equippedSkins)"));
 console.log('   ✅ PASS: Firestore 安全規則對新欄位之型態、長度與上下界已完成最嚴格約束！\n');
 
 // 6. main.ts dynamic denominator and avatar check
-console.log('6. [TC-06] 驗證 main.ts 動態寫入冒險手帳星數分母為 90 且無 / 120 殘留...');
+console.log('6. [TC-06] 驗證 main.ts 動態寫入冒險手帳星數分母為 120 且無 / 90 殘留...');
 const mainPath = path.resolve('src/main.ts');
 const mainContent = fs.readFileSync(mainPath, 'utf-8');
 assert.ok(
-  mainContent.includes('statTotal.textContent = `${progressionStore.getTotalStarsCh1()} / 90`'),
-  'main.ts must dynamically write / 90 for total stars'
+  mainContent.includes('statTotal.textContent = `${progressionStore.getTotalStarsCh1()} / 120`'),
+  'main.ts must dynamically write / 120 for total stars'
 );
 assert.ok(
-  !mainContent.includes('getTotalStarsCh1()} / 120'),
-  'main.ts must not contain legacy / 120 for total stars'
+  !mainContent.includes('getTotalStarsCh1()} / 90'),
+  'main.ts must not contain / 90 for total stars'
 );
 assert.ok(
   mainContent.includes('btn-export-save-code'),
@@ -188,7 +188,7 @@ assert.ok(
   mainContent.includes('btn-import-save-code'),
   'main.ts must wire up import save code'
 );
-console.log('   ✅ PASS: main.ts 手帳總星數分母精確為 90，導出/導入按鈕已連結！\n');
+console.log('   ✅ PASS: main.ts 手帳總星數分母精確為 120，導出/導入按鈕已連結！\n');
 
 // 7. Anonymous Telemetry vs Cloud Save Isolation Check
 console.log('7. [TC-07] 驗證匿名遙測登入與正式雲端存檔徹底隔離（Zero Contamination）...');
