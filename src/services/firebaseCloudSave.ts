@@ -274,14 +274,17 @@ class CloudSaveController {
     });
 
     onAuthStateChanged(auth, (user) => {
-      this.currentUser = user;
-      this.existingCreatedAt = null;
-      if (!user) {
+      // 匿名用戶僅用於背景遙測上傳（方案 A），絕不作為雲端存檔使用者，不觸發存檔合併
+      if (!user || user.isAnonymous) {
+        this.currentUser = null;
+        this.existingCreatedAt = null;
         this.status = 'guest';
         this.errorMessage = null;
         this.emit();
         return;
       }
+      this.currentUser = user;
+      this.existingCreatedAt = null;
       this.openInBrowserUrl = null;
       void this.reconcileWithCloud(user);
     });

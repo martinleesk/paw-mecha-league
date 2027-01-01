@@ -227,9 +227,9 @@ async function bootstrap(): Promise<void> {
     const curUser = cloudSave.getSnapshot().user;
     lobbyPlayerName.textContent = curUser ? curUser.displayName : progressionStore.getPlayerName();
 
-    lobbyAvatarImg.src = pilotCfg.pilotPath;
-    lobbyPilotImg.src = pilotCfg.pilotPath;
     const skinDef = progressionStore.getEquippedSkinDef(activeType);
+    lobbyAvatarImg.src = skinDef?.avatar || pilotCfg.pilotPath;
+    lobbyPilotImg.src = pilotCfg.pilotPath;
     if (skinDef) {
       lobbyPilotTag.textContent = `${skinDef.name} · Lv.${pilotData.level}`;
     } else {
@@ -606,8 +606,10 @@ async function bootstrap(): Promise<void> {
     const activeType = progressionStore.getActiveLobbyPilot();
     const pilotCfg = TOWERS[activeType];
 
+    const skinDef = progressionStore.getEquippedSkinDef(activeType);
+
     const partnerAvatar = $('profile-partner-avatar') as HTMLImageElement;
-    if (partnerAvatar) partnerAvatar.src = pilotCfg.pilotPath;
+    if (partnerAvatar) partnerAvatar.src = skinDef?.avatar || pilotCfg.pilotPath;
 
     const cardName = $('profile-card-name');
     if (cardName) cardName.textContent = progressionStore.getPlayerName();
@@ -616,13 +618,12 @@ async function bootstrap(): Promise<void> {
     if (treeTier) treeTier.textContent = `Lv.${prof.treehouseLevel} 樹屋守衛長`;
 
     const statTotal = $('stat-total-stars');
-    if (statTotal) statTotal.textContent = `${progressionStore.getTotalStarsCh1()} / 120`;
+    if (statTotal) statTotal.textContent = `${progressionStore.getTotalStarsCh1()} / 90`;
 
     const statBattles = $('stat-battles-won');
     if (statBattles) statBattles.textContent = `${prof.battlesWon || 0} 場`;
 
     const skinTag = $('profile-skin-tag');
-    const skinDef = progressionStore.getEquippedSkinDef(activeType);
     if (skinTag) {
       skinTag.textContent = skinDef ? `造型：${skinDef.name}` : `造型：預設原畫`;
     }
@@ -749,10 +750,10 @@ async function bootstrap(): Promise<void> {
   $('btn-profile-switch-pilot')?.addEventListener('click', () => {
     cycleNextPilot();
     const activeType = progressionStore.getActiveLobbyPilot();
-    const partnerAvatar = $('profile-partner-avatar') as HTMLImageElement;
-    if (partnerAvatar) partnerAvatar.src = TOWERS[activeType].pilotPath;
-    const skinTag = $('profile-skin-tag');
     const newDef = progressionStore.getEquippedSkinDef(activeType);
+    const partnerAvatar = $('profile-partner-avatar') as HTMLImageElement;
+    if (partnerAvatar) partnerAvatar.src = newDef?.avatar || TOWERS[activeType].pilotPath;
+    const skinTag = $('profile-skin-tag');
     if (skinTag) {
       skinTag.textContent = newDef ? `造型：${newDef.name}` : `造型：預設原畫`;
     }
@@ -784,6 +785,8 @@ async function bootstrap(): Promise<void> {
     if (skinTag) {
       skinTag.textContent = newDef ? `造型：${newDef.name}` : `造型：預設原畫`;
     }
+    const partnerAvatar = $('profile-partner-avatar') as HTMLImageElement;
+    if (partnerAvatar) partnerAvatar.src = newDef?.avatar || TOWERS[activeType].pilotPath;
     syncLobbyScreen();
   });
 
@@ -1060,6 +1063,33 @@ async function bootstrap(): Promise<void> {
   btnCloudSignOut.addEventListener('click', () => {
     soundEngine.playWoodTap();
     void cloudSave.signOutToGuest();
+  });
+
+  $('btn-export-save-code')?.addEventListener('click', () => {
+    soundEngine.playWoodTap();
+    const code = progressionStore.exportSaveCode();
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(code).then(() => {
+        alert('✅ 存檔代碼已成功複製至剪貼簿！\n可用於換裝置、備份或轉移至未來的 App 版！');
+      }).catch(() => {
+        prompt('請複製以下存檔代碼：', code);
+      });
+    } else {
+      prompt('請複製以下存檔代碼：', code);
+    }
+  });
+
+  $('btn-import-save-code')?.addEventListener('click', () => {
+    soundEngine.playWoodTap();
+    const input = prompt('請貼上存檔代碼（以 PML1_ 開頭）：');
+    if (!input) return;
+    const res = progressionStore.importSaveCode(input);
+    if (res.success) {
+      alert('🎉 存檔導入成功！遊戲進度已更新！');
+      syncLobbyScreen();
+    } else {
+      alert(`❌ 存檔導入失敗：${res.error}`);
+    }
   });
 
   $('btn-title-settings').addEventListener('click', openSettingsModal);

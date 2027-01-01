@@ -108,6 +108,14 @@ export const LEGACY_STORAGE_KEYS = [
   'animal-mecha-td-profile-v2',
 ] as const;
 
+export function getTodayDateString(): string {
+  const d = new Date();
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
 function createInitialProfile(): SaveProfile {
   return {
     version: 2,
@@ -270,7 +278,9 @@ class ProgressionStore {
       const key = getDeviceStorageKey();
       // Grok 審計建議落地：儲存前將原始舊存檔另存一份不被覆寫之備份，雙重防禦舊進度遺失
       if (!localStorage.getItem('paw-mecha-league-profile-legacy-backup')) {
-        const existingLegacy = localStorage.getItem('paw-mecha-league-profile-v2');
+        const existingLegacy =
+          localStorage.getItem('paw-mecha-league-profile-v2') ||
+          localStorage.getItem('animal-mecha-td-profile-v2');
         if (existingLegacy) {
           localStorage.setItem('paw-mecha-league-profile-legacy-backup', existingLegacy);
         }
@@ -531,7 +541,7 @@ class ProgressionStore {
   }
 
   public claimCheckinReward(): { success: boolean; gems: number; gears: number } {
-    const today = new Date().toISOString().slice(0, 10);
+    const today = getTodayDateString();
     if (this.profile.lastCheckinDate === today) {
       return { success: false, gems: 0, gears: 0 };
     }
@@ -545,7 +555,7 @@ class ProgressionStore {
   }
 
   public exchangeGearsForGems(): { ok: boolean; reason?: string; gemsAward?: number; remaining?: number } {
-    const today = new Date().toISOString().slice(0, 10);
+    const today = getTodayDateString();
     if (this.profile.lastGearExchangeDate !== today) {
       this.profile.lastGearExchangeDate = today;
       this.profile.dailyGearExchangeCount = 0;
@@ -565,7 +575,7 @@ class ProgressionStore {
   }
 
   public getDailyGearExchangeRemaining(): number {
-    const today = new Date().toISOString().slice(0, 10);
+    const today = getTodayDateString();
     if (this.profile.lastGearExchangeDate !== today) {
       return 3;
     }
@@ -847,6 +857,65 @@ class ProgressionStore {
       pilotExp,
       droppedPartName,
     };
+  }
+
+  /**
+   * 存檔導出代碼（Capacitor App 轉移與網頁跨端遷移方案）
+   * 將當前 profile 進行 URI 編碼後轉為 Base64 字串，前綴 PML1_
+   */
+  public exportSaveCode(): string {
+    const jsonStr = JSON.stringify(this.profile);
+    const encoded = typeof btoa !== 'undefined'
+      ? btoa(encodeURIComponent(jsonStr))
+      : Buffer.from(jsonStr).toString('base64');
+    return `PML1_${encoded}`;
+  }
+
+  /**
+   * 存檔導入代碼（含版本與 schema 驗證、自動建立覆蓋前備份）
+   */
+  public importSaveCode(code: string): { success: boolean; error?: string } {
+    try {
+      const trimmed = code.trim();
+      if (!trimmed.startsWith('PML1_')) {
+        return { success: false, error: '存檔代碼格式無效（需以 PML1_ 開頭）' };
+      }
+      const rawB64 = trimmed.slice(5);
+      const jsonStr = typeof atob !== 'undefined'
+        ? decodeURIComponent(atob(rawB64))
+        : Buffer.from(rawB64, 'base64').toString('utf-8');
+      const parsed = JSON.parse(jsonStr) as SaveProfile;
+      if (!parsed || parsed.version !== 2 || typeof parsed.treehouseLevel !== 'number') {
+        return { success: false, error: '存檔數據損毀或版本不相容' };
+      }
+      // 導入前先建立本機防覆蓋備份
+      try {
+        const curKey = getDeviceStorageKey();
+        const curRaw = localStorage.getItem(curKey);
+        if (curRaw) {
+          localStorage.setItem('paw-mecha-league-profile-pre-import-backup', curRaw);
+        }
+      } catch {}
+      this.profile = { ...parsed, updatedAt: Date.now() };
+      this.persistLocal();
+      this.listeners.forEach((fn) => fn());
+      this.localMutationListeners.forEach((fn) => fn(this.profile));
+      return { success: true };
+    } catch (err: unknown) {
+      return { success: false, error: err instanceof Error ? err.message : '存檔代碼解析失敗' };
+    }
+  }
+
+  /**
+   * 讀取防覆蓋舊存檔備份
+   */
+  public getLegacyBackup(): SaveProfile | null {
+    try {
+      const raw = localStorage.getItem('paw-mecha-league-profile-legacy-backup');
+      return raw ? (JSON.parse(raw) as SaveProfile) : null;
+    } catch {
+      return null;
+    }
   }
 }
 

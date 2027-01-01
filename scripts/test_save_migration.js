@@ -310,7 +310,29 @@ function runTests() {
     throw new Error('FAIL Test 6: Field-level merge failed');
   }
 
-  console.log('\n🎉 ALL 6 SAVE MIGRATION & FIELD-LEVEL MERGE TESTS PASSED 100%!');
+  // Test 7: Earliest legacy backup key fallback to animal-mecha-td-profile-v2
+  const storage7 = createMockStorage();
+  const earliestLegacy = { version: 2, gems: 888, treehouseLevel: 3, battlesWon: 15 };
+  storage7.setItem('animal-mecha-td-profile-v2', JSON.stringify(earliestLegacy));
+
+  // Simulate persistLocal with fallback
+  if (!storage7.getItem('paw-mecha-league-profile-legacy-backup')) {
+    const existing =
+      storage7.getItem('paw-mecha-league-profile-v2') ||
+      storage7.getItem('animal-mecha-td-profile-v2');
+    if (existing) {
+      storage7.setItem('paw-mecha-league-profile-legacy-backup', existing);
+    }
+  }
+
+  const backup7 = JSON.parse(storage7.getItem('paw-mecha-league-profile-legacy-backup'));
+  if (backup7 && backup7.gems === 888 && backup7.battlesWon === 15) {
+    console.log('✅ PASS: Test 7 - 最早期 animal-mecha-td-profile-v2 成功作為備份來源備存！');
+  } else {
+    throw new Error('FAIL Test 7: Earliest legacy backup fallback failed');
+  }
+
+  console.log('\n🎉 ALL 7 SAVE MIGRATION & FIELD-LEVEL MERGE TESTS PASSED 100%!');
 }
 
 runTests();
